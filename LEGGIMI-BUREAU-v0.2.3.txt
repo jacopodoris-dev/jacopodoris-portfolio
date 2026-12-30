@@ -1,0 +1,6 @@
+Jacopo Doris / Bureau preview v0.2.3
+Caricare questo ZIP direttamente come nuovo deploy del sito Netlify di collaudo.
+Homepage: index.html. Header JD espandibile al passaggio mouse; clic/tocco su JD per aprire informazioni.
+Rimossa la grande intro e il menu Original site (sito originale preservato in index-originale.html).
+Le immagini mostrano le descrizioni soltanto in hover, con touch reveal su mobile.
+Sito pubblico non modificato.

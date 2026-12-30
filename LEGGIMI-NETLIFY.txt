@@ -1,0 +1,7 @@
+JACOPO DORIS - BUREAU STYLE v0.2.1
+
+Caricare questo ZIP direttamente con Upload your project files su un NUOVO progetto Netlify.
+La homepage del nuovo design e index.html.
+Il vecchio sito di collaudo e conservato in index-originale.html.
+Non assegnare il dominio jacopodoris.com a questo sito.
+Le descrizioni dei lavori sono provvisorie.

@@ -1,0 +1,5 @@
+Jacopo Doris — Nordic Bureau v0.2.5 | PROVA LOCALE
+
+Aprire index.html in Chrome. Passare con il mouse sulle iniziali JD: il nome si compone progressivamente, poi compare il menu Index / About / Contact. Spostando il mouse fuori, torna JD. Su smartphone toccare JD. Tastiera: Tab e Invio; Escape chiude.
+
+Il vecchio sito è conservato in index-originale.html. Nessuna pubblicazione Netlify effettuata. Titoli e descrizioni dei lavori rimangono provvisori.

@@ -1,0 +1,12 @@
+Jacopo Doris — v0.2.10
+
+Galleria: coppie automatiche per orientamento e proporzioni simili (differenza massima 25% del rapporto larghezza/altezza); singole centrate in fondo, verticali per ultime. Nessun ritaglio, fondo #F5F0EA, una colonna su smartphone.
+
+Per Jacopo:
+1. Estrai l'intero ZIP e apri layout-editor.html. In alternativa sul sito apri /layout-editor.html.
+2. Il configuratore si trova in fondo alla pagina; scegli il secondo progetto fra quelli compatibili, scambia le colonne, sposta le righe o lascia un'immagine singola.
+3. Il layout è aggiornato nell'anteprima; il browser conserva una bozza locale se lo consente. Il pulsante Ripristina pubblicato annulla la bozza, mentre Abbinamento automatico ricalcola le coppie.
+4. Clicca Esporta layout. Sostituisci il file bureau-layout-config.js nel repository GitHub (il nome deve essere identico), poi pubblica su Netlify.
+5. Il configuratore non è un'area amministrativa autenticata: non può scrivere in GitHub o pubblicare autonomamente. Chi apre l'editor può modificare solo la propria anteprima. Le modifiche online richiedono accesso al repository. Per la normale navigazione l'editor è nascosto.
+
+Pubblicazione v0.2.10: estrai lo ZIP e carica tutti i file nella root del repository; in alternativa modifica index.html e bureau-preview.css e aggiungi bureau-layout.js, bureau-layout-config.js, layout-editor.html.

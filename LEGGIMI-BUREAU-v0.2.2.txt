@@ -1,0 +1,7 @@
+Jacopo Doris - Bureau preview v0.2.2
+
+Homepage: index.html
+Desktop: le descrizioni delle opere appaiono solo passando il mouse sopra la fotografia; non compaiono sotto.
+Smartphone: primo tocco rivela la descrizione; secondo tocco apre il progetto.
+Sito originale preservato in index-originale.html.
+Non collegare al dominio pubblico fino all'approvazione.

@@ -1,0 +1,5 @@
+Jacopo Doris – v0.2.8 – Anteprima locale / Netlify
+
+Galleria: due colonne su desktop e tablet, una su smartphone. Immagini a larghezza piena con proporzioni originali, senza riquadri grigi o bande. Sfondo #ECEEEB invariato. Menu, dialoghi e risorse originali conservati.
+
+Per provare: estrai lo ZIP e apri index.html. Per pubblicare manualmente su Netlify: carica la cartella estratta contenente index.html, CSS, JS e assets.

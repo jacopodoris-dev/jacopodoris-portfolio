@@ -1,0 +1,5 @@
+Jacopo Doris – v0.2.9
+
+Nuovo fondo scelto da Jacopo: #F5F0EA (RGB 245, 240, 234). Colore applicato alla pagina, al menu, alla finestra progetto, alla sovrapposizione hover e al tema del browser. Griglia a due colonne, immagini senza aloni e animazioni invariate.
+
+Estrai tutto e apri index.html per il collaudo; pubblica la cartella estratta o aggiorna i file nella root del repository GitHub.

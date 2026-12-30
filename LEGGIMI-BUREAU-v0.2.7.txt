@@ -1,0 +1,5 @@
+Jacopo Doris – v0.2.7 – Anteprima locale
+
+Modifica esclusiva: composizione di Jacopo Doris in circa 1,8 secondi, menu dopo la composizione. Chiusura del nome in circa 0,7 secondi.
+
+Per provare: estrai lo ZIP e apri index.html con Chrome. Passa il mouse su JD, poi raggiungi il menu. Nessuna pubblicazione Netlify necessaria.

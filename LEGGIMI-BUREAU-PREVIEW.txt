@@ -1,0 +1,21 @@
+JACOPO DORIS — DESIGN PREVIEW v0.2.0
+
+APERTURA:
+  bureau-preview.html  -> nuova homepage dimostrativa
+  index.html           -> sito originale V8.9.22, NON MODIFICATO
+  studio.html          -> area di gestione originale, NON MODIFICATA
+
+La nuova anteprima usa esclusivamente immagini già presenti in assets/img.
+I titoli e le classificazioni nelle schede sono PROVVISORI e da validare con Jacopo.
+
+Funziona come prototipo statico senza accesso a database.
+Effetto hover sul desktop; su telefono i titoli rimangono leggibili sotto le foto.
+Le schede si aprono con clic/tocco, ma al momento sono DEMO e non sostituiscono
+la futura integrazione dei contenuti dinamici già presenti nel sito originale.
+
+Nessuna modifica alla configurazione Supabase, Stripe, Netlify, Studio,
+RALLENTA, ai video, alle traduzioni o agli script originali.
+
+Per il collaudo, aprire bureau-preview.html in Chrome oppure caricare l'intero
+contenuto della cartella in un sito Netlify separato, senza collegarlo al dominio
+pubblico fino ad approvazione.

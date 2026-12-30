@@ -1,0 +1,4 @@
+Jacopo Doris v0.2.6 — correzione menu JD.
+Passa sulle iniziali, poi sposta il mouse sulle voci Index/About/Contact.
+Il menu resta aperto durante il passaggio, anche se il puntatore attraversa il piccolo spazio tra il nome e il pannello.
+Per provare senza Netlify apri index.html dalla cartella estratta.

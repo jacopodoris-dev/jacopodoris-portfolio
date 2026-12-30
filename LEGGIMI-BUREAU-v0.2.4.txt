@@ -1,0 +1,18 @@
+JACOPO DORIS — BUREAU V0.2.4 / ANTEPRIMA LOCALE
+
+1. Estrai questo ZIP in una cartella.
+2. Apri index.html con Chrome. Non serve Netlify.
+3. Passa con il mouse sulle immagini per vedere i titoli.
+4. Fai clic per aprire i dettagli dimostrativi.
+5. Passa con il mouse su JD per aprire il nome e le informazioni.
+
+COSA CAMBIA
+- Griglia tecnica con tre colonne regolari su desktop.
+- Immagini più piccole, nessun taglio obbligatorio delle proporzioni originali.
+- Più spazio neutro tra i progetti.
+- Fondo grigio freddo #ECEEEB; testo antracite #202523.
+- Nessuna descrizione fissa sotto le immagini.
+
+NOTA: titoli e categorie sono segnaposto già presenti nel prototipo, da rivedere con Jacopo.
+Le funzionalità e i file originali sono conservati. index-originale.html è il sito storico.
+Non pubblicare ancora questo ZIP su jacopodoris.com.
