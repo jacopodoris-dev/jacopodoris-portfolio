@@ -1,4 +1,4 @@
--- JD Creative Studio v0.3.0. Run ONLY in the portfolio Supabase project.
+-- JD Creative Studio v0.3.1. Run ONLY in the portfolio Supabase project.
 -- Existing tables and buckets are untouched. First create/invite the owner
 -- in Authentication > Users, then run this script in SQL Editor.
 begin;
@@ -44,9 +44,12 @@ end $$;
 revoke all on function public.jd_creative_publish(jsonb) from public;
 grant execute on function public.jd_creative_publish(jsonb) to authenticated;
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values
- ('jd-creative-drafts','jd-creative-drafts',false,41943040,array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm']),
- ('jd-creative-published','jd-creative-published',true,41943040,array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm'])
+ ('jd-creative-drafts','jd-creative-drafts',false,41943040,array['image/jpeg','image/png','image/webp','image/gif','image/avif','video/mp4','video/webm']),
+ ('jd-creative-published','jd-creative-published',true,41943040,array['image/jpeg','image/png','image/webp','image/gif','image/avif','video/mp4','video/webm'])
 on conflict(id) do nothing;
+-- Upgrade existing Creative Studio buckets without altering their privacy or other limits.
+update storage.buckets set allowed_mime_types=array_append(allowed_mime_types,'image/avif')
+where id in ('jd-creative-drafts','jd-creative-published') and allowed_mime_types is not null and not ('image/avif'=any(allowed_mime_types));
 drop policy if exists jd_creative_storage_admin on storage.objects;
 create policy jd_creative_storage_admin on storage.objects for all to authenticated using(bucket_id in ('jd-creative-drafts','jd-creative-published') and public.jd_creative_is_admin()) with check(bucket_id in ('jd-creative-drafts','jd-creative-published') and public.jd_creative_is_admin());
 -- Restrictive guard: old permissive storage policies cannot expose these new buckets.

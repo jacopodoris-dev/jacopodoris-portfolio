@@ -1,0 +1,17 @@
+JACOPO DORIS BUREAU / v0.3.1
+Correzione upload immagini: AVIF, WebP e trascinamento file.
+Aggiornare tutti i file dello ZIP nello stesso repository senza cambiarne il nome.
+Aprire Studio > Prova locale > selezionare un progetto o crearne uno.
+Caricare nella nuova area "Scegli immagini" o trascinare uno o più file
+dal computer sopra l'area o sulla composizione.
+Per cambiare la foto in home usare la zona "Scegli copertina" a destra.
+La bozza resta locale e va salvata con Salva bozza.
+Se il file non entra compare un messaggio vicino alla zona di caricamento.
+Formati: JPG/JPEG, PNG, GIF, WebP, AVIF (12 MB per file).
+I file AI, PDF, TIFF, HEIC e SVG non sono ancora supportati.
+AVIF richiede un browser capace di decodificarlo.
+Se il cloud di Studio fosse già stato configurato, aggiornare i tipi MIME
+consentiti dei soli bucket Creative Studio tramite lo script setup aggiornato
+(verificare prima l'account autorizzato nel progetto Supabase corretto).
+Nessuna modifica remota eseguita. La gestione cloud resta da attivare.
+Test: sintassi, formati ed elaborazione file simulata; browser reale non disponibile.
