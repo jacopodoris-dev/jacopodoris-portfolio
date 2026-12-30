@@ -1,0 +1,46 @@
+JACOPO DORIS BUREAU / v0.3.0 — Creative Studio
+================================================
+BASE: v0.2.10. Stesso portfolio, sfondo #F5F0EA, animazione JD, menu, immagini.
+La voce Studio apre creative-studio.html. Lo Studio storico non è sostituito.
+
+PRIMA PROVA (NON PUBBLICA)
+1. Estrai tutti i file dello ZIP in una cartella. Per una prova affidabile
+   usa un server HTTP locale o una Deploy Preview Netlify. Se hai Python:
+   nella cartella estratta esegui python -m http.server 8000, poi apri
+   http://localhost:8000. Su Netlify è sufficiente aprire il sito.
+2. Apri JD > Studio > Prova locale (senza pubblicazione).
+3. Modifica i progetti, aggiungi immagini/testi, trascina e ridimensiona.
+   Nella prova locale Salva bozza usa IndexedDB; le bozze non sono condivise.
+   Esporta copia JSON per conservare i dati anche fuori dal browser.
+   Non cancellare i dati del browser prima di esportare.
+4. Anteprima apre una nuova scheda; consenti il popup. Pubblica è disattivato.
+   I video sono disponibili solo in modalità cloud.
+
+ATTIVAZIONE PRIVATA (UNA SOLA VOLTA; NON ANCORA ESEGUITA)
+- Il progetto Supabase originale configurato è quello del portfolio,
+  riferimento gyfufgvtyhxoxkwezgye. NON usare KOZAPP.
+- Verificare che il progetto sia attivo e che le credenziali pubbliche
+  in creative-config.js siano ancora valide; non inserire chiavi segrete.
+- In Authentication > Users creare/invitare l'utente di Jacopo, oppure
+  verificare l'account esistente. Disabilitare la registrazione pubblica
+  se non necessaria al sito precedente.
+- Nel SQL Editor del progetto corretto eseguire creative-studio-setup.sql.
+  La lista finale deve mostrare l'account autorizzato jacopodoris@gmail.com.
+  Se l'email effettiva è diversa modificare prima l'email nello script.
+- Eseguire i test di accesso con l'account autorizzato e con altro account,
+  di lettura anonima del sito, salvataggio e pubblicazione. Verificare anche
+  le policy esistenti: lo script non elimina tabelle o dati precedenti.
+- Accedere da Studio con email/password. Salva bozza salva sul server;
+  Pubblica copia i media visibili e pubblica il nuovo snapshot. La cronologia
+  permette di ricaricare una versione nella bozza (serve ripubblicare).
+- Il sito mostra la galleria precedente finché non esiste uno snapshot.
+- I media pubblicati restano pubblici negli URL anche dopo aver rimosso un
+  progetto; la cancellazione definitiva e la gestione dello spazio sono
+  operazioni amministrative separate, non ancora presenti nell'editor.
+- Le composizioni a mano sono percentuali su desktop. Su smartphone gli
+  elementi si dispongono in sequenza per migliorare la leggibilità.
+- La pubblicazione e le policy vanno collaudate sul progetto reale prima
+  della messa in produzione. Nessuna modifica remota eseguita.
+
+TEST: controlli sintattici JS e test unitari del modello effettuati.
+Il test browser automatico non è stato eseguibile nell'ambiente disponibile.
