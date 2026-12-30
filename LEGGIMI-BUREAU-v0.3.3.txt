@@ -1,0 +1,13 @@
+JACOPO DORIS BUREAU / v0.3.3
+Anteprima progetto come pagina dedicata, non dialogo.
+Cliccando Anteprima progetto, lo Studio salva la bozza e apre direttamente
+titolo, descrizione e composizione del progetto selezionato. Nessun clic
+su una copertina necessario. Il pulsante Tutti i progetti torna alla galleria.
+Anche dalla galleria di anteprima locale, un clic su un progetto apre
+la pagina completa. Il sito pubblico conserva l'impaginazione esistente.
+Lo stesso IndexedDB conserva la bozza delle versioni precedenti.
+Prima del deploy esportare copia JSON come backup.
+Il test live v0.3.2 con testo è riuscito, il caricamento web di una foto non
+è stato autorizzato nel browser remoto. Test v0.3.3: simulazione DOM e
+controllo sintattico; collaudo nel browser dell'utente da effettuare.
+Supabase non attivato. Nessuna modifica remota.

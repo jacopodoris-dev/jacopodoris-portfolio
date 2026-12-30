@@ -10,3 +10,14 @@
 .project-row .creative-cover.turn>img{width:calc(100% * var(--inverse));height:calc(100% / var(--inverse));left:50%;top:50%;translate:-50% -50%}
 .creative-preview-bar{background:var(--bg);border-bottom:1px solid var(--line);padding:10px 4vw;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .creative-preview-bar a{text-decoration:underline;text-underline-offset:3px}
+
+/* Dedicated, full-width project preview; no modal or click required. */
+.creative-project-page[hidden],#work[hidden],#about[hidden]{display:none!important}
+.creative-project-page{padding-top:25px;padding-bottom:70px}
+.creative-project-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:15px;font-size:12px;color:var(--ink)}
+.creative-project-nav button{background:transparent;border:none;font:inherit;color:inherit;padding:5px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.creative-project-page .creative-detail{margin:28px 0 0}
+.creative-project-page .creative-detail>h2{font-size:clamp(28px,4vw,48px);margin:10px 0;line-height:1.13}
+.creative-project-page .creative-detail>p{max-width:760px;white-space:pre-wrap;line-height:1.5}
+.creative-project-page .jd-canvas{display:block;width:100%;position:relative;margin:28px auto 0}
+@media(max-width:650px){.creative-project-page .jd-canvas{display:flex;flex-direction:column;aspect-ratio:auto!important}}
