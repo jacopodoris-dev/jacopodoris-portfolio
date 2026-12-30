@@ -1,0 +1,22 @@
+JACOPO DORIS BUREAU / v0.3.2 — Bozza e anteprima
+=================================================
+Correzione: galleria dell'anteprima con righe a larghezza piena. Le immagini
+non dipendono più dalla dimensione intrinseca di elementi assoluti.
+La bozza locale è salvata nello stesso archivio IndexedDB della 0.3.0/0.3.1.
+Il salvataggio viene verificato con una rilettura. L'anteprima in modalità
+locale salva prima la bozza, poi la nuova scheda legge l'archivio direttamente.
+La riapertura di Studio > Prova locale recupera la stessa bozza (stesso
+indirizzo Netlify, stesso browser e profilo, senza cancellare i dati del sito).
+Comandi:
+- Anteprima progetto: apre il dettaglio del progetto selezionato, anche
+  quando non ha copertina o non è visibile in home.
+- Anteprima sito: mostra la galleria delle copertine.
+- Scegli copertina: cambia la foto nella home.
+- Scegli immagini: aggiunge foto all'interno del progetto.
+Per prudenza esportare copia JSON prima di aggiornare. L'aggiornamento
+dei file non cancella le bozze nel browser. NON cancellare dati/cache del
+sito; un normale aggiornamento con Ctrl+F5 non cancella IndexedDB.
+Non modificare il nome del dominio o il progetto Netlify.
+Supabase non attivato: Pubblica rimane disattivato in prova locale.
+Test di sintassi e del flusso tramite simulazione DOM/archivio; il browser
+reale non è disponibile nell'ambiente. Nessun aggiornamento remoto eseguito.
