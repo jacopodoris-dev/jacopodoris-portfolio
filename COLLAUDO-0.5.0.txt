@@ -1,0 +1,21 @@
+JD Creative Studio — 0.5.0 CANDIDATO TECNICO (NON PUBBLICARE ANCORA)
+31/12/2026
+
+Base: v0.3.3 con miglioramenti interfaccia del candidato 0.4.0. Il sito pubblico non è stato modificato.
+Il salvataggio ora usa un endpoint Netlify Functions con Netlify Blobs a consistenza forte; l’adattatore di test usa file temporanei invece di Blobs. Bozza, snapshot pubblicato e file binari sono separati. Anteprime isolate in namespace per deploy. Accesso con cookie HttpOnly/SameSite Strict/Secure, credenziali solo server. I contenuti privati non sono pubblici; il server espone ai visitatori solo immagini referenziate nello snapshot pubblicato.
+
+Test effettuati:
+- build npm run build e sintassi JavaScript: OK
+- test Node del servizio: accesso anonimo e cross-origin rifiutati, scrittura/verifica di bozza, riapertura con seconda sessione, pubblicazione isolata, produzione indipendente, immagine privata non esposta, tutti i cinque formati JPG PNG WEBP GIF AVIF, rifiuto file troppo grande: OK (3 gruppi di test)
+- browser Chromium mediante anteprima interna su archivio locale di test: login, nuovo progetto, titolo/descrizione, upload sintetico PNG, copertina, anteprima progetto, ricaricamento, verifica effettiva immagine, pubblicazione nella sola anteprima, immagine pubblica visibile dopo logout: OK
+- ottimizzazione automatica >4 MB non ancora collaudata nel browser, benché codice verificato sintatticamente; GIF max 4 MB
+- Netlify remoto, pacchetto SDK installato dal build Netlify, credenziali, storage Blobs reale, contesti reali, limiti crediti e visualizzazione su dispositivi indipendenti via Internet: NON ANCORA VERIFICATI. Non è una release.
+- GitHub ha rifiutato la creazione del ramo di prova tramite integrazione (HTTP 403 Resource not accessible by integration). Agent Runner interrotto per credit_reserve. Nessun aggiornamento del ramo main.
+
+Configurazione futura (solo deploy di prova):
+1. Creare un branch separato e aprire PR non unita, per ottenere Deploy Preview. Non caricare su main.
+2. Netlify build usa npm run build, publish dist, funzioni netlify/functions. SDK @netlify/blobs >=7. Funzione Stripe esistente preservata. Nessun token o password nel file pubblico.
+3. Configurare JD_STUDIO_EMAIL, JD_STUDIO_PASSWORD (generata, almeno 16 caratteri), JD_STUDIO_SESSION_KEY (segreto casuale almeno 32 caratteri) come secret Netlify con scope Functions e solo contesto prova; nuovo deploy necessario. Non inviare segreti in chat o GitHub. Se assenti l'editor resta chiuso.
+4. Ripetere i test su Netlify usando solo immagini sintetiche. Solo previa approvazione dopo test reali valutare produzione. Protezione bozza server-side.
+
+Perimetro: foto e testo. Video e cronologia pubblicazioni non ancora migrati; non attivi. Export/reimport JSON dei media resta disponibile. Il precedente archivio Supabase non è accessibile; nessuna migrazione automatica di dati personali. Conservare eventuali backup originali; non sovrascriverli.
