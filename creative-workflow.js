@@ -16,7 +16,7 @@ function setCover(p,b){if(b.type!=='image'||!b.src||!b.naturalWidth||!b.naturalH
  p.partner='';
 }
 function recoverCover(p,dimensions){if(p.cover.src)return false;const b=p.blocks.find(b=>b.type==='image'&&b.src);if(!b)return false;const d=dimensions(b.src);if(!d)return false;b.naturalWidth=d.width;b.naturalHeight=d.height;setCover(p,b);return true;}
-function arrange(p){const n=p.blocks.length;if(!n)return;const rows=Math.ceil(n/2);p.height=Math.max(75,rows*42);const step=100/rows;for(let i=0;i<n;i++){const b=p.blocks[i];Object.assign(b,{x:i%2*50+2,y:Math.floor(i/2)*step+step*.04,w:n===1?96:46,h:step*.92});}}
+function arrange(p){const n=p.blocks.length;if(!n)return;const weights=p.blocks.map(b=>b.type==='text'?24:b.type==='video'?54:Math.min(100,Math.max(28,92*(b.naturalHeight||1)/(b.naturalWidth||1))));const total=weights.reduce((a,b)=>a+b+5,4);p.height=Math.min(2200,Math.max(75,total));let top=2;const scale=Math.min(1,(p.height-4)/(total-4));for(let i=0;i<n;i++){const h=weights[i]*scale;Object.assign(p.blocks[i],{x:4,y:top/p.height*100,w:92,h:h/p.height*100});top+=(weights[i]+5)*scale;}}
 function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v} function snapshotEqual(a,b){return JSON.stringify(canonical(a))===JSON.stringify(canonical(b))}
 // All writes serialized; success requires exact read-back, not just timestamp.
 function saver({put,get,onState=()=>{}}){

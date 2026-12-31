@@ -21,3 +21,5 @@
 .creative-project-page .creative-detail>p{max-width:760px;white-space:pre-wrap;line-height:1.5}
 .creative-project-page .jd-canvas{display:block;width:100%;position:relative;margin:28px auto 0}
 @media(max-width:650px){.creative-project-page .jd-canvas{display:flex;flex-direction:column;aspect-ratio:auto!important}}
+
+.project-open-hint{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0 3px;color:inherit;font-size:11px;line-height:1.4}.project-open-hint span:last-child{white-space:nowrap;opacity:.72}.project:focus-visible .project-open-hint,.project:hover .project-open-hint{text-decoration:underline}

@@ -1,0 +1,28 @@
+JD / Creative Studio – 0.5.1 CANDIDATO DI COLLAUDO (NON PUBBLICARE IN PRODUZIONE)
+31/12/2026
+
+Base: 0.5.0 (PR #1 jacopodoris-dev-patch-1).
+Prima di creare un nuovo Deploy Preview, esportare la bozza 0.5.0 dall'editor
+(Esporta copia JSON). La versione precedente conserva l'archivio associato al suo
+deploy; un nuovo deploy ha un archivio di prova distinto. Reimportare il JSON
+nella nuova anteprima per ritrovare le foto e i testi. Non caricare il JSON su GitHub.
+
+Copertina: area dedicata con immagine, sostituzione e scelta dal progetto.
+Contenuti: immagini, testi e brevi video; elenco, ordinamento, anteprima visuale.
+Sequenza predefinita per nuovi progetti; composizione libera per i progetti
+esistenti già strutturati. La copertina non viene duplicata nella pagina
+se è già presente fra gli elementi.
+Salvataggio: conferma evidenziata e orario dopo la verifica dell'archivio.
+Pubblicazione: link al portfolio del deploy usato; il sito pubblico ufficiale
+non viene modificato da un test nella Deploy Preview.
+Visitatori: didascalia "Apri progetto" per rendere evidente che si può entrare.
+Video: file MP4/WebM fino a 4 MB, solo online; verificare playback e seek in Netlify.
+Immagini: max 12 MB, ottimizzazione automatica sopra 4 MB (GIF max 4 MB).
+
+Istruzioni: estrarre lo ZIP, caricare solo questi file mantenendo le sottocartelle
+sul branch jacopodoris-dev-patch-1, non su main. Attendere la Deploy Preview.
+Verificare accesso, importazione, copertina, contenuti, sequenza, anteprima,
+salvataggio con ricarica e pubblicazione solo nella versione di collaudo.
+Nessuna nuova chiave necessaria. Non modificare la chiave Stripe.
+Test: npm test (5/5); npm run build; sintassi JavaScript verificata.
+Collaudo browser locale non completato: eseguibile Chromium non disponibile.
