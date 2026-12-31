@@ -1,0 +1,35 @@
+JD / Creative Studio – 0.6.0 CANDIDATO DI COLLAUDO
+31/12/2026
+
+Base: 0.5.1, PR #1 / jacopodoris-dev-patch-1.
+NON pubblicare su main. Prima del nuovo deploy, esportare la bozza dalla
+versione precedente (Esporta copia JSON) se si desidera conservare il collaudo.
+Ogni nuovo deploy di prova ha uno spazio dati separato.
+Non caricare su GitHub il JSON privato, le credenziali o i file personali.
+
+Nella homepage:
+- + Carica foto / video: selezione multipla, un elemento per ogni file.
+- + Testo, + Collegamento, + Spazio vuoto.
+- Ogni elemento può stare nella homepage senza progetto oppure aprire una
+  pagina di approfondimento; attivare "Apri una pagina di approfondimento".
+- Ordine tramite trascinamento oppure frecce. Larghezze 25/50/75/100%.
+  La griglia esistente viene mantenuta per gli elementi precedenti non convertiti;
+  il riordino passa alla griglia manuale. Mobile: una colonna.
+- Pagina collegata: immagini, testi, video, collegamenti e spazi.
+  Sequenza automatica con testi in flusso oppure composizione libera.
+- I testi e contenuti di approfondimento non attivi restano privati.
+- Documenti tramite collegamento HTTP/HTTPS, non upload diretto di PDF.
+- Massimo 100 elementi in homepage (inclusi nascosti) e 100 per pagina,
+  manifest 1 MB, testo 20.000 caratteri per blocco, video MP4/WebM max 4 MB;
+  foto max 12 MB in ingresso, ottimizzate a <=4 MB se necessario.
+- Salvataggio verificato nella bozza; anteprima; pubblicazione esplicita.
+
+Test automatici 7/7: include 20 foto, 4 filmati, 20 testi, 6 vecchi progetti,
+link e spazio (52 elementi), errore parziale, limite, reload del backend,
+pubblicazione e privacy dei contenuti non attivi. Build e sintassi superate.
+I test con file sintetici non equivalgono a collaudo su Netlify:
+verificare nel browser e nella Deploy Preview prima di qualunque rilascio.
+
+Caricare i file dello ZIP estratto sul ramo di prova esistente, conservando
+le sottocartelle. Le variabili impostate per il contesto Deploy Preview
+restano le stesse; non modificare altre chiavi.
