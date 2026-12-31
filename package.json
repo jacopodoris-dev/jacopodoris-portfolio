@@ -1,0 +1,16 @@
+{
+  "name": "jd-creative-studio",
+  "version": "0.5.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/cloud.test.mjs",
+    "dev": "node tests/preview-server.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
