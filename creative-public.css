@@ -23,3 +23,21 @@
 @media(max-width:650px){.creative-project-page .jd-canvas{display:flex;flex-direction:column;aspect-ratio:auto!important}}
 
 .project-open-hint{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0 3px;color:inherit;font-size:11px;line-height:1.4}.project-open-hint span:last-child{white-space:nowrap;opacity:.72}.project:focus-visible .project-open-hint,.project:hover .project-open-hint{text-decoration:underline}
+/* Mixed homepage items: widths are responsive columns; textual content flows. */
+.home-mixed-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gallery-row-gap) var(--gallery-column-gap);width:100%;align-items:start}
+.home-mixed-grid>.home-item{grid-column:span var(--home-span);min-width:0}
+.home-item .creative-cover{position:relative;display:block;width:100%;aspect-ratio:var(--ratio,1);overflow:hidden}
+.home-item .creative-cover>img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+.home-item .creative-cover.turn>img{width:calc(100% * var(--inverse));height:calc(100% / var(--inverse));left:50%;top:50%;translate:-50% -50%}
+.home-video{display:block;width:100%;height:auto;max-height:80vh;background:#171715}
+.home-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.home-link{display:inline-block;text-decoration:underline;text-underline-offset:4px;padding:8px 0;overflow-wrap:anywhere}
+button.project-open-hint{width:100%;border:0;background:transparent;color:inherit;font:inherit;font-size:11px;text-align:left;cursor:pointer}
+.detail-home-media{display:block;width:100%;max-height:75vh;object-fit:contain;margin:24px 0}
+.detail-home-media.home-text{max-height:none}
+.creative-detail .flow-canvas{display:flex;flex-direction:column;gap:24px;overflow:visible}
+.creative-detail .flow-canvas .flow-block{position:relative;display:block;width:100%;height:auto;overflow:visible}
+.creative-detail .flow-block img,.creative-detail .flow-block video{display:block;height:auto;width:100%;max-height:80vh;object-fit:contain}
+.creative-detail .flow-block .jd-text{height:auto;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.creative-detail .flow-block.jd-space{height:36px}
+@media(max-width:650px){.home-mixed-grid{grid-template-columns:1fr;gap:42px}.home-mixed-grid>.home-item{grid-column:1!important}.home-text{font-size:clamp(16px,5vw,36px)!important}}

@@ -13,3 +13,43 @@ test('upload, persistent private draft, restart, independent login, isolated pub
 test('all five image formats and size rejection',async()=>{const h=handler(),cookie=await login(h);for(const [ext,mime] of [['jpg','image/jpeg'],['png','image/png'],['webp','image/webp'],['gif','image/gif'],['avif','image/avif']]){const bytes=await readFile(new URL('./fixtures/synthetic.'+ext,import.meta.url));const r=await call(h,'upload',{cookie,body:bytes,headers:{'content-type':mime}});assert.equal(r.status,200,ext+' '+JSON.stringify(await r.clone().json()));const {src}=await r.json();const img=await call(h,src.split('op=')[1],{cookie});assert.equal(img.headers.get('content-type'),mime);assert.deepEqual(Buffer.from(await img.arrayBuffer()),bytes);}assert.equal((await call(h,'upload',{cookie,body:Buffer.alloc(4*1024*1024+1),headers:{'content-type':'image/png'}})).status,413)});
 test('short video upload, private preview, public playback after publish; video cannot become cover',async()=>{const h=handler(),cookie=await login(h),ctx={deploy:{context:'deploy-preview',id:'video-test',published:false}},signed=await login(h,ctx),doc=C.seed();for(const [ext,mime] of [['mp4','video/mp4'],['webm','video/webm']]){const data=await readFile(new URL('./fixtures/synthetic.'+ext,import.meta.url));const r=await call(h,'upload',{ctx,cookie:signed,body:data,headers:{'content-type':mime}});assert.equal(r.status,200,JSON.stringify(await r.clone().json()));const {src}=await r.json();assert.equal(C.cleanUrl(src),src);const video=C.image(src,160,90);video.type='video';doc.projects[0].blocks.push(video);assert.equal((await call(h,src.split('op=')[1],{ctx})).status,404);const bad=structuredClone(doc);bad.projects[0].cover.src=src;assert.equal((await call(h,'draft',{ctx,cookie:signed,value:bad})).status,400);}assert.equal((await call(h,'draft',{ctx,cookie:signed,value:doc})).status,200);assert.equal((await call(h,'publish',{ctx,cookie:signed,value:doc})).status,200);for(const x of doc.projects[0].blocks){const r=await call(h,x.src.split('op=')[1],{ctx});assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/^video\//);assert.equal(Buffer.from(await r.arrayBuffer()).length>100,true)}});
 test('explicit cover choice and stacked arrangement',()=>{const p=W.createProject('sample');const a=W.addImage(p,{id:'a',src:'assets/img/1.jpg',width:200,height:100}),old=p.cover.src;const b=W.addImage(p,{id:'b',src:'assets/img/8.jpg',width:100,height:100});assert.equal(p.cover.src,old);W.setCover(p,b);assert.equal(p.cover.src,b.src);p.blocks.push(C.text('test'));W.arrange(p);for(let i=1;i<p.blocks.length;i++)assert.ok(p.blocks[i].y>=p.blocks[i-1].y+p.blocks[i-1].h);assert.ok(p.blocks.at(-1).y+p.blocks.at(-1).h<=100);});
+
+test('homepage batch: 20 photos + 4 videos + 20 text entries with linked and independent pages', async()=>{
+ const ctx={deploy:{context:'deploy-preview',id:'mixed-home-060',published:false}},h=handler(),cookie=await login(h,ctx),doc=C.seed();
+ let seq=0,steps=[];
+ const files=Array.from({length:24},(_,i)=>({name:i<20?'Foto-'+(i+1)+'.png':'Filmato-'+(i-19)+'.webm'}));
+ const result=await W.batchHome(files,{existing:doc.projects.length,id:()=>`home-${++seq}`,progress:(i,n)=>steps.push([i,n]),prepare:async f=>{
+  const video=f.name.endsWith('.webm'),mime=video?'video/webm':'image/png',body=await readFile(new URL('./fixtures/synthetic.'+(video?'webm':'png'),import.meta.url));
+  const r=await call(h,'upload',{ctx,cookie,body,headers:{'content-type':mime}});assert.equal(r.status,200);const {src}=await r.json();return {kind:video?'video':'image',src,w:160,h:90};
+ }});
+ assert.equal(result.errors.length,0);assert.equal(result.items.length,24);assert.equal(steps.length,24);assert.deepEqual(steps.at(-1),[24,24]);
+ doc.projects.push(...result.items);
+ for(let i=0;i<20;i++){const t=W.createHome('text-'+i,'text','Pagina '+(i+1));t.home.text=('Testo della pagina '+i+'\n').repeat(250);doc.projects.push(t)}
+ const first=result.items[0];first.home.opens=true;first.blocks.push(C.text('Descrizione dettagliata'),{...C.text('Documento'),type:'link',url:'https://example.invalid/document.pdf'},{...C.text(''),type:'space'});
+ const video=result.items[20];video.home.opens=true;video.blocks.push(C.text('Approfondimento video'));
+ const ind=result.items[1];const privateUpload=await call(h,'upload',{ctx,cookie,body:await readFile(new URL('./fixtures/synthetic.jpg',import.meta.url)),headers:{'content-type':'image/jpeg'}});const {src:privateSrc}=await privateUpload.json();W.addImage(ind,{id:'private-image',src:privateSrc,width:100,height:100});
+ ind.description='Non pubblicare questo approfondimento';
+ const link=W.createHome('link-1','link','Documento');link.home.url='https://example.invalid/document.pdf';doc.projects.push(link);
+ const space=W.createHome('space-1','space','Spazio');doc.projects.push(space);
+ assert.equal(doc.projects.length,52);assert.equal(doc.projects.filter(C.homeReady).length,52);
+ assert.equal((await call(h,'draft',{ctx,cookie,value:doc})).status,200);
+ assert.equal((await call(h,privateSrc.split('op=')[1],{ctx})).status,404);
+ assert.equal((await call(h,'public',{ctx})).status,200);
+ assert.equal((await (await call(h,'public',{ctx})).json()).content,null);
+ assert.deepEqual((await (await call(h,'draft',{ctx,cookie})).json()).content,doc);
+ assert.equal((await call(h,'publish',{ctx,cookie,value:doc})).status,200);
+ const pub=(await (await call(h,'public',{ctx})).json()).content;
+ assert.equal(pub.projects.length,52);assert.equal(pub.projects.filter(C.homeReady).length,52);
+ assert.equal(pub.projects.find(p=>p.id===first.id).blocks.length,3);assert.equal(pub.projects.find(p=>p.id===video.id).blocks.length,1);
+ assert.equal(pub.projects.find(p=>p.id===ind.id).blocks.length,0);assert.equal(pub.projects.find(p=>p.id===ind.id).description,'');
+ assert.equal((await call(h,privateSrc.split('op=')[1],{ctx})).status,404);
+ for(const p of result.items){const src=p.home.kind==='video'?p.home.src:p.cover.src;assert.equal((await call(h,src.split('op=')[1],{ctx})).status,200)}
+ assert.equal((await call(h,'public',{ctx:prod})).status,200);assert.equal((await (await call(h,'public',{ctx:prod})).json()).content,null);
+ const invalid=structuredClone(doc);invalid.projects.at(-2).home.url='javascript:alert(1)';assert.equal((await call(h,'draft',{ctx,cookie,value:invalid})).status,400);
+});
+test('batch failures isolated, capacity checked before upload',async()=>{
+ const files=[{name:'a.png'},{name:'bad.txt'},{name:'b.png'}];let seq=0,calls=0;
+ const opts={existing:6,id:()=>String(++seq),prepare:async f=>{calls++;if(f.name==='bad.txt')throw Error('Formato non supportato');return {kind:'image',src:'assets/img/1.jpg',w:100,h:100}}};
+ const r=await W.batchHome(files,opts);assert.equal(r.items.length,2);assert.equal(r.errors.length,1);assert.equal(r.items[0].title,'a');assert.equal(r.items[1].title,'b');assert.equal(calls,3);
+ await assert.rejects(W.batchHome(files,{...opts,existing:98}),/Massimo 100/);assert.equal(calls,3);
+});
