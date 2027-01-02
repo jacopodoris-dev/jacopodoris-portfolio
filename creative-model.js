@@ -18,7 +18,19 @@ const homeKind=p=>p.home?.kind||'image';
 const homeOpens=p=>p.home?.opens!==false;
 const homeReady=p=>!!(p.visible&&(homeKind(p)==='image'?p.cover?.src:homeKind(p)==='video'?p.home.src:homeKind(p)==='text'?p.home.text?.trim():homeKind(p)==='link'?safeLink(p.home.url):homeKind(p)==='space'));
 function safeLink(s){if(typeof s!=='string'||s.length>2000)return '';try{const u=new URL(s);return (u.protocol==='https:'||u.protocol==='http:')&&!u.username&&!u.password?u.href:''}catch{return ''}}
+// A cover, title/category or blank spacer alone is not an extra page.
+function hasProjectContent(p){
+ if(!p||!homeOpens(p)||homeKind(p)==='space')return false;
+ if(typeof p.description==='string'&&p.description.trim())return true;
+ return (p.blocks||[]).some(b=>{
+  if(b.type==='text')return typeof b.text==='string'&&!!b.text.trim()&&b.text.trim()!=='Scrivi qui';
+  if(b.type==='image')return !!cleanUrl(b.src)&&!(homeKind(p)==='image'&&b.src===p.cover?.src);
+  if(b.type==='video')return !!cleanUrl(b.src)&&!(homeKind(p)==='video'&&b.src===p.home?.src);
+  if(b.type==='link')return !!safeLink(b.url)&&!(homeKind(p)==='link'&&safeLink(b.url)===safeLink(p.home?.url));
+  return false;
+ });
+}
 function homeNode(p){const k=homeKind(p),h=p.home||{};if(k==='image'){const img=media(p.cover);img.loading='lazy';return img}if(k==='video'){const v=el('video','home-video');v.src=cleanUrl(h.src);v.controls=true;v.preload='metadata';v.playsInline=true;return v}if(k==='text'){const t=el('div','home-text',h.text||'');t.style.fontSize=clamp(h.size||20,12,72)+'px';t.style.textAlign=['left','center','right'].includes(h.align)?h.align:'left';return t}if(k==='link'){const a=el('a','home-link',h.text||p.title||'Apri collegamento');a.href=safeLink(h.url)||'#';a.target='_blank';a.rel='noopener noreferrer';return a}const s=el('div','home-space');s.style.height=clamp(h.space||40,12,400)+'px';s.setAttribute('aria-hidden','true');return s}
 function flowNode(b){const n=blockNode(b);n.classList.add('flow-block');n.style.cssText='';if(b.type==='text'){n.firstChild.style.fontSize=clamp(b.size||36,12,72)/2+'px';n.firstChild.style.transform='none'}return n}
-const api={fileType,id,image,text,seed,ratio,format,compatible,rows,clamp,cleanUrl,el,media,blockNode,homeKind,homeOpens,homeReady,safeLink,homeNode,flowNode};if(typeof module==='object')module.exports=api;else root.JDC=api;
+const api={fileType,id,image,text,seed,ratio,format,compatible,rows,clamp,cleanUrl,el,media,blockNode,homeKind,homeOpens,homeReady,hasProjectContent,safeLink,homeNode,flowNode};if(typeof module==='object')module.exports=api;else root.JDC=api;
 })(typeof window==='undefined'?globalThis:window);

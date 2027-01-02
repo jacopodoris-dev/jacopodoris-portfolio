@@ -89,3 +89,47 @@ test('category catalogue: cloud save/reload independent login, private unused na
  }
  assert.deepEqual((await (await call(h2,'draft',{ctx,cookie:cookie2})).json()).content,doc);
 });
+
+test('home project link is conditional on real extra content and opt-in',()=>{
+ const d=C.seed(),p=d.projects[0];
+ assert.equal(C.hasProjectContent(p),false);
+ p.category='Auto';p.title='Studio';p.description='  ';p.blocks.push({...C.text(' '),type:'text'},{...C.text(''),type:'space'});
+ assert.equal(C.hasProjectContent(p),false);
+ p.blocks.push(C.text('Scrivi qui'));assert.equal(C.hasProjectContent(p),false);
+ W.addImage(p,{id:'duplicate',src:p.cover.src,width:100,height:100});assert.equal(C.hasProjectContent(p),false);
+ p.description='Descrizione del progetto';assert.equal(C.hasProjectContent(p),true);p.description='';
+ W.addImage(p,{id:'different',src:'assets/img/1.jpg',width:100,height:100});assert.equal(C.hasProjectContent(p),true);
+ p.home=W.createHome('new','image','').home;assert.equal(C.hasProjectContent(p),false);
+ p.home.opens=true;assert.equal(C.hasProjectContent(p),true);
+ const t=W.createHome('t','text','Testo');t.home.opens=true;assert.equal(C.hasProjectContent(t),false);t.blocks.push(C.text('Approfondimento'));assert.equal(C.hasProjectContent(t),true);
+ const v=W.createHome('v','video','Video');v.home.opens=true;v.home.src='/.netlify/functions/jd-studio?op=media&id='+'a'.repeat(64)+'.mp4';const b=C.image(v.home.src,100,100);b.type='video';v.blocks.push(b);assert.equal(C.hasProjectContent(v),false);v.description='Note video';assert.equal(C.hasProjectContent(v),true);
+ const l=W.createHome('l','link','Link');l.home.opens=true;l.home.url='https://example.invalid/';l.blocks.push({...C.text('Link'),type:'link',url:'https://example.invalid/'});assert.equal(C.hasProjectContent(l),false);l.blocks.push({...C.text('Altro link'),type:'link',url:'https://example.invalid/extra'});assert.equal(C.hasProjectContent(l),true);
+ const space=W.createHome('s','space','Spazio');space.home.opens=true;space.description='Non rilevante';assert.equal(C.hasProjectContent(space),false);
+});
+
+test('homepage markup: independent image has name only, real project has name and action; video/link controls stay separate',async()=>{
+ const vm=await import('node:vm');
+ class N{
+  constructor(tag){this.tagName=tag;this.children=[];this.className='';this.attributes={};this.style={setProperty(){}};this.classList={add:(s)=>{this.className+=' '+s},toggle(){}}}
+  append(...nodes){for(const node of nodes)this.children.push(...(node.tagName==='fragment'?node.children:[node]))}
+  replaceChildren(...nodes){this.children=[];this.append(...nodes)}
+  setAttribute(a,v){this.attributes[a]=v}
+  addEventListener(){}
+  querySelector(){return null}
+ }
+ const gallery=new N('gallery'),dialog=new N('dialog'),document={body:{dataset:{}},createElement:t=>new N(t),createDocumentFragment:()=>new N('fragment'),querySelector:s=>s==='.projects'?gallery:s==='#projectDialog'?dialog:null};
+ const ctx={document,location:{search:'?layout=edit'},URL,URLSearchParams,console};ctx.window=ctx;vm.createContext(ctx);
+ vm.runInContext(await readFile(new URL('../creative-model.js',import.meta.url),'utf8'),ctx);
+ vm.runInContext(await readFile(new URL('../creative-public.js',import.meta.url),'utf8'),ctx);
+ const image=W.createHome('one','image','Nome immagine');image.cover.src='assets/img/1.jpg';
+ const rich=structuredClone(image);rich.id='two';rich.title='Nome progetto';rich.home.opens=true;rich.description='Dettagli';
+ const video=W.createHome('three','video','Nome video');video.home.opens=true;video.home.src='/.netlify/functions/jd-studio?op=media&id='+'b'.repeat(64)+'.mp4';video.description='Dettagli';
+ const link=W.createHome('four','link','Nome link');link.home.opens=true;link.home.url='https://example.invalid/';link.description='Dettagli';
+ ctx.JDRenderCreative({projects:[image,rich,video,link]});
+ const nodes=(n)=>[n,...n.children.flatMap(nodes)],has=(n,cls)=>nodes(n).filter(x=>x.className.split(' ').includes(cls));
+ const cards=has(gallery,'home-item');assert.equal(cards.length,4);
+ assert.equal(has(cards[0],'project-label-name')[0].textContent,'Nome immagine');
+ assert.equal(has(cards[0],'project-label-action').length,0);assert.equal(nodes(cards[0]).filter(n=>n.tagName==='a'||n.tagName==='button').length,0);
+ assert.equal(has(cards[1],'project-label-name')[0].textContent,'Nome progetto');assert.equal(has(cards[1],'project-label-action')[0].textContent,'Apri progetto ↗');assert.equal(has(cards[1],'home-project-trigger').length,1);
+ assert.deepEqual(cards[2].children.map(n=>n.tagName),['video','button']);assert.deepEqual(cards[3].children.map(n=>n.tagName),['a','button']);
+});

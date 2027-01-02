@@ -9,8 +9,42 @@ const nav=C.el('div','creative-project-nav');const back=C.el('button','','← Tu
 const content=C.el('div','creative-detail');fillDetail(content,p);page.append(content);window.scrollTo(0,0)}
 const frag=document.createDocumentFragment();
 function activate(p){if(preview)showPage(p);else open(p,visible.indexOf(p))}
-function hint(p){const a=C.el('button','project-open-hint');a.type='button';a.append(C.el('span','',p.title),C.el('span','','Apri progetto ↗'));a.onclick=()=>activate(p);return a}
-function card(p){const k=C.homeKind(p),a=C.el('article','home-item'),n=C.homeNode(p);a.style.setProperty('--home-span',p.home?.width||2);if(k==='image'){const r=C.ratio(p),v=C.el('div','visual creative-cover');v.style.setProperty('--ratio',r);v.style.setProperty('--inverse',1/r);if(Math.abs((p.cover.rotation||0)%180)===90)v.classList.add('turn');v.append(n);if(C.homeOpens(p)){const link=C.el('a','project');link.href='#project-'+encodeURIComponent(p.id);link.setAttribute('aria-label','Apri progetto '+p.title);const over=C.el('span','overlay');over.append(C.el('strong','',p.title),C.el('small','',p.category));v.append(over);link.append(v);link.onclick=e=>{e.preventDefault();activate(p)};a.append(link,hint(p))}else a.append(v)}else{a.append(n);if(k!=='space'&&C.homeOpens(p))a.append(hint(p))}return a}
+function projectLabel(p,opens,asButton=false){
+ const n=C.el(asButton?'button':'span','project-open-label'+(asButton?' project-open-button':'')+(!opens?' home-name-only':''));
+ if(p.title?.trim())n.append(C.el('span','project-label-name',p.title));
+ if(opens)n.append(C.el('span','project-label-action','Apri progetto ↗'));
+ if(!asButton)n.setAttribute('aria-hidden','true');return n;
+}
+function nameOnly(item,p){
+ if(!p.title?.trim())return;
+ item.classList.add('has-item-name');item.tabIndex=0;item.setAttribute('aria-label',p.title);
+ item.append(projectLabel(p,false));
+ // No navigation: a touch only reveals or hides the name of the image.
+ item.addEventListener('pointerup',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')item.classList.toggle('is-name-revealed')});
+}
+function card(p){
+ const k=C.homeKind(p),a=C.el('article','home-item'),n=C.homeNode(p),opens=C.hasProjectContent(p);
+ a.style.setProperty('--home-span',p.home?.width||2);
+ let item=n;
+ if(k==='image'){
+  const r=C.ratio(p),v=C.el('div','visual creative-cover');v.style.setProperty('--ratio',r);v.style.setProperty('--inverse',1/r);
+  if(Math.abs((p.cover.rotation||0)%180)===90)v.classList.add('turn');
+  v.append(n);item=v;
+ }
+ if(!opens){a.append(item);if(k==='image')nameOnly(a,p);return a}
+ a.classList.add('has-project');
+ if(k==='image'||k==='text'){
+  const link=C.el('a','home-project-trigger');link.href='#project-'+encodeURIComponent(p.id);
+  link.setAttribute('aria-label','Apri progetto '+(p.title||''));
+  link.append(item,projectLabel(p,true));link.onclick=e=>{e.preventDefault();activate(p)};a.append(link);
+ }else{
+  // Preserve native video controls and the independent external hyperlink.
+  const button=projectLabel(p,true,true);button.type='button';
+  button.setAttribute('aria-label','Apri progetto '+(p.title||''));button.onclick=()=>activate(p);
+  a.append(item,button);
+ }
+ return a;
+}
 let legacy=[],mixed=[];function flushLegacy(){if(!legacy.length)return;for(const row of C.rows(legacy)){const wrap=C.el('div','project-row'+(row.length===1?' project-row-single':''));for(const p of row){const a=card(p);a.classList.add('project');wrap.append(a)}frag.append(wrap)}legacy=[]}
 function flushMixed(){if(!mixed.length)return;const grid=C.el('div','home-mixed-grid');for(const p of mixed)grid.append(card(p));frag.append(grid);mixed=[]}
 for(const p of visible){if(p.home){flushLegacy();mixed.push(p)}else{flushMixed();legacy.push(p)}}flushLegacy();flushMixed();
@@ -21,6 +55,16 @@ const count=document.querySelector('.section-line span:last-child');if(count)cou
 if(requested){const p=content.projects.find(p=>p.id===requested);if(p)showPage(p);else throw Error('Progetto non trovato nella bozza salvata.')}
 }
 window.JDRenderCreative=render;
+// The six static fallback covers have no authored additional material.
+// Keep the original grouping, but remove their placeholder actions.
+if(params.get('layout')!=='edit'){
+ for(const old of document.querySelectorAll('.projects a.project[data-project]')){
+  const visual=old.querySelector('.visual');if(!visual)continue;
+  const name=visual.querySelector('.overlay strong')?.textContent||'';visual.querySelector('.overlay')?.remove();
+  const item=C.el('article',old.className+' project-static home-item');item.append(visual);nameOnly(item,{title:name});old.replaceWith(item);
+ }
+}
+
 if(preview){if(params.get('mode')==='cloud'||params.get('mode')==='embedded'){
 let received=false;window.addEventListener('message',e=>{if(e.source!==(params.get('mode')==='embedded'?window.parent:window.opener)||e.origin!==location.origin||e.data?.type!=='jd-preview'||received)return;try{render(e.data.content);received=true;state('ANTEPRIMA DELLA BOZZA · non pubblicata');(params.get('mode')==='embedded'?window.parent:window.opener)?.postMessage({type:'jd-preview-ready'},location.origin==='null'?'*':location.origin)}catch(err){state('Anteprima non riuscita: '+err.message)}});setTimeout(()=>{if(!received)state('Bozza non ricevuta. Torna a Studio e riapri l’anteprima.')},10000);
 }else{window.JDLocal.get().then(d=>{if(!d){state('Nessuna bozza salvata su questo browser. È visibile il portfolio di partenza.');return}render(d);state('ANTEPRIMA DELLA BOZZA SALVATA · non pubblicata')}).catch(e=>state('Impossibile leggere la bozza salvata: '+e.message))}
