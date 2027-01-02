@@ -5,6 +5,16 @@ if(I)I.onChange=()=>{if(lastState)state(lastState);languageUpdate()};
 function showGallery(){const g=document.querySelector('.projects');g?.removeAttribute?.('data-jd-loading');g?.setAttribute('aria-busy','false');const n=document.querySelector('.section-line span:last-child');n?.removeAttribute?.('data-jd-loading')}
 function unavailable(msg){const g=document.querySelector('.projects');if(g){const n=C.el('p','',t(msg));g.replaceChildren(n);languageUpdate=()=>{n.textContent=t(msg)}}const count=document.querySelector('.section-line span:last-child');if(count)count.textContent='—';showGallery()}
 
+// Only one touch disclosure may be visible at a time; mouse click focus
+// is not a disclosure trigger. Retain normal keyboard activation.
+let revealedCard=null;
+const isTouch=e=>e.pointerType==='touch'||e.pointerType==='pen';
+function hideTouch(){if(revealedCard){revealedCard.classList.toggle('is-name-revealed',false);revealedCard=null}}
+function revealTouch(card,toggle=false){const already=revealedCard===card;hideTouch();if(!already||!toggle){revealedCard=card;card.classList.toggle('is-name-revealed',true)}}
+document.addEventListener?.('pointerdown',e=>{document.body.dataset.jdPointer=isTouch(e)?'touch':'mouse';if(revealedCard&&!revealedCard.contains(e.target))hideTouch()});
+document.addEventListener?.('pointermove',e=>{if(e.pointerType==='mouse'&&document.body.dataset.jdPointer!=='mouse'){document.body.dataset.jdPointer='mouse';hideTouch()}});
+document.addEventListener?.('keydown',e=>{if(e.key==='Escape')hideTouch();if(e.key==='Tab'){document.body.dataset.jdPointer='keyboard';hideTouch()}});
+window.addEventListener?.('scroll',hideTouch,{passive:true});
 function projectLabel(p,opens,asButton=false){
  const n=C.el(asButton?'button':'span','project-open-label'+(asButton?' project-open-button':'')+(!opens?' home-name-only':''));
  if(p.title?.trim())n.append(C.el('span','project-label-name',p.title));
@@ -16,9 +26,9 @@ function nameOnly(item,p){
  item.classList.add('has-item-name');item.tabIndex=0;item.setAttribute('aria-label',p.title);
  item.append(projectLabel(p,false));
  // No navigation: a touch only reveals or hides the name of the image.
- item.addEventListener('pointerup',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')item.classList.toggle('is-name-revealed')});
+ item.addEventListener('pointerup',e=>{if(isTouch(e))revealTouch(item,true)});
 }
-function render(content){if(!content||!Array.isArray(content.projects))throw Error('Bozza non valida');const source=content;content={...content,projects:content.projects.map(p=>C.localizedProject(p,I?.lang||'it'))};const bindings=[];let detailUpdate=()=>{},navUpdate=()=>{};const gallery=document.querySelector('.projects'),dialog=document.querySelector('#projectDialog');if(!gallery||!dialog)throw Error('Pagina di anteprima non disponibile');const visible=content.projects.filter(C.homeReady);const detail=document.createElement('div');detail.className='creative-detail';
+function render(content){if(!content||!Array.isArray(content.projects))throw Error('Bozza non valida');hideTouch();const source=content;content={...content,projects:content.projects.map(p=>C.localizedProject(p,I?.lang||'it'))};const bindings=[];let detailUpdate=()=>{},navUpdate=()=>{};const gallery=document.querySelector('.projects'),dialog=document.querySelector('#projectDialog');if(!gallery||!dialog)throw Error('Pagina di anteprima non disponibile');const visible=content.projects.filter(C.homeReady);const detail=document.createElement('div');detail.className='creative-detail';
 function fillDetail(target,p){const category=C.el('div','dialog-sub',p.category||''),title=C.el('h2','',p.title||''),description=C.el('p','',p.description||'');description.hidden=!p.description;target.replaceChildren(category,title,description);detailUpdate=()=>{title.textContent=p.title||'';description.textContent=p.description||'';description.hidden=!p.description};const canvas=C.el('div','jd-canvas');if(p.autoLayout!==false){canvas.classList.add('flow-canvas');for(const b of p.blocks||[])canvas.append(C.flowNode(b))}else{canvas.style.aspectRatio='100 / '+C.clamp(p.height||75,30,2200);for(const b of p.blocks||[])canvas.append(C.blockNode(b))}
 const k=C.homeKind(p);if(k!=='space'&&C.homeReady({...p,visible:true})&&!(k==='image'&&p.blocks?.some(b=>b.type==='image'&&b.src===p.cover.src))){const n=C.homeNode(p);n.classList.add('detail-home-media');target.append(n)}if(p.blocks?.length)target.append(canvas)}
 function open(p,index){navUpdate=()=>{dialog.querySelector('#dialogNum').textContent=index>=0?String(index+1).padStart(2,'0')+(I?.lang==='it'?' / Progetto selezionato':' / Selected work'):t('Anteprima progetto non visibile in home')};navUpdate();fillDetail(detail,p);if(!dialog.open)dialog.showModal()}
@@ -30,26 +40,30 @@ function activate(p){if(preview)showPage(p);else open(p,visible.indexOf(p))}
 function card(p){
  const k=C.homeKind(p),a=C.el('article','home-item'),n=C.homeNode(p);
  a.style.setProperty('--home-span',p.home?.width||2);
- let item=n,oldOpen=null,oldNamed=null,label=null,trigger=null;
+ let item=n,oldOpen=null,oldNamed=null,label=null,trigger=null,touchPending=false;
+ a.addEventListener('pointerdown',e=>{touchPending=isTouch(e)});
+ a.addEventListener('pointercancel',()=>{touchPending=false});
+ a.addEventListener('pointerup',e=>{if(!isTouch(e))return;if(!oldOpen&&oldNamed&&k==='image')revealTouch(a,true);else if(oldOpen&&k==='video')revealTouch(a)});
+ function touchClick(e){const value=e.detail!==0&&(isTouch(e)||touchPending||e.sourceCapabilities?.firesTouchEvents===true);touchPending=false;return value}
+ if(k==='link')n.addEventListener('click',e=>{if(oldOpen&&touchClick(e)&&revealedCard!==a){e.preventDefault();revealTouch(a)}});
  if(k==='image'){
   const r=C.ratio(p),v=C.el('div','visual creative-cover');v.style.setProperty('--ratio',r);v.style.setProperty('--inverse',1/r);
   if(Math.abs((p.cover.rotation||0)%180)===90)v.classList.add('turn');
   v.append(n);item=v;
-  a.addEventListener('pointerup',e=>{if(!oldOpen&&oldNamed&&(e.pointerType==='touch'||e.pointerType==='pen'))a.classList.toggle('is-name-revealed')});
  }
  function refresh(){
   const opens=C.hasProjectContent({...p,localized:undefined}),named=!!p.title?.trim();
   if(oldOpen!==opens||oldNamed!==named){
    // Reparent only if link availability changes. In the normal case every
    // image/video stays in the same DOM node and is never fetched again.
-   oldOpen=opens;oldNamed=named;label=null;trigger=null;a.replaceChildren();
+   if(revealedCard===a)hideTouch();oldOpen=opens;oldNamed=named;label=null;trigger=null;a.replaceChildren();
    a.classList.toggle('has-project',opens);a.classList.toggle('has-item-name',!opens&&k==='image'&&named);
    a.removeAttribute?.('aria-label');a.removeAttribute?.('tabindex');
    if(!opens){a.append(item);if(k==='image'&&named){a.tabIndex=0;label=projectLabel(p,false);a.append(label)}}
    else if(k==='image'||k==='text'){
-    trigger=C.el('a','home-project-trigger');trigger.href='#project-'+encodeURIComponent(p.id);label=projectLabel(p,true);trigger.append(item,label);trigger.onclick=e=>{e.preventDefault();activate(p)};a.append(trigger)
+    trigger=C.el('a','home-project-trigger');trigger.href='#project-'+encodeURIComponent(p.id);label=projectLabel(p,true);trigger.append(item,label);trigger.onclick=e=>{e.preventDefault();if(touchClick(e)&&revealedCard!==a){revealTouch(a);return}hideTouch();activate(p)};a.append(trigger)
    }else{
-    trigger=projectLabel(p,true,true);trigger.type='button';trigger.onclick=()=>activate(p);label=trigger;a.append(item,trigger)
+    trigger=projectLabel(p,true,true);trigger.type='button';trigger.onclick=()=>{hideTouch();activate(p)};label=trigger;a.append(item,trigger)
    }
   }
   if(trigger)trigger.setAttribute('aria-label',t('Apri progetto '+(p.title||'')));

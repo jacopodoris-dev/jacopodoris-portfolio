@@ -48,11 +48,21 @@
 .home-project-trigger .home-text{text-decoration:none}
 .project-open-label{position:absolute;right:10px;bottom:10px;z-index:3;max-width:calc(100% - 20px);padding:6px 9px;border:0;background:rgba(245,240,234,.96);color:#202523;font:500 11px/1.35 Arial,Helvetica,sans-serif;display:grid;gap:3px;text-align:right;white-space:normal;overflow-wrap:anywhere;opacity:0;pointer-events:none;transition:opacity .18s ease}
 .project-open-button{top:10px;bottom:auto;cursor:pointer}
-.has-project:hover .project-open-label,.has-project:focus-within .project-open-label,.has-item-name:hover .home-name-only,.has-item-name:focus-visible .home-name-only,.has-item-name.is-name-revealed .home-name-only{opacity:1}
+/* The pointer must be over the card, or the user must be navigating with
+   the keyboard. Click focus by itself must not leave the caption visible. */
+@media(any-hover:hover) and (any-pointer:fine){
+ body:not([data-jd-pointer="touch"]) .has-project:hover .project-open-label,
+ body:not([data-jd-pointer="touch"]) .has-item-name:hover .home-name-only{opacity:1}
+ body:not([data-jd-pointer="touch"]) .has-project:hover .project-open-button{pointer-events:auto}
+}
+.home-project-trigger:focus-visible .project-open-label,.project-open-button:focus-visible,
+.has-item-name:focus-visible .home-name-only,.home-item.is-name-revealed .project-open-label,
+.has-project:has(.home-link:focus-visible,.home-video:focus-visible) .project-open-label{opacity:1}
+.home-item.is-name-revealed .project-open-button,.project-open-button:focus-visible{pointer-events:auto}
+body[data-jd-pointer="touch"] .home-item:not(.is-name-revealed) .project-open-label{opacity:0}
+body[data-jd-pointer="touch"] .home-item:not(.is-name-revealed) .project-open-button{pointer-events:none}
 .project-label-name{font-weight:600}.project-label-action{font-weight:400}
-.has-project:hover .project-open-button,.project-open-button:focus-visible{pointer-events:auto}
 .home-item:hover img,.home-item:focus-within img,.project-static:hover img{filter:none}
-@media(hover:none),(pointer:coarse){.has-project .project-open-label{opacity:1}.has-project .project-open-button{pointer-events:auto}.has-item-name:not(.is-name-revealed):hover .home-name-only{opacity:0}.has-item-name:focus-visible .home-name-only{opacity:1}}
 @media(prefers-reduced-motion:reduce){.project-open-label{transition:none}}
 
 /* 0.7 — an opt-in editorial composition, with identical draft/public rendering. */

@@ -25,7 +25,7 @@ if(identity&&trigger&&panel&&veil&&dismiss){
  const cancelOpen=()=>{clearTimeout(openTimer);openTimer=null};
  const cancelClose=()=>{clearTimeout(closeTimer);closeTimer=null};
  const tilt=(x=0,y=0)=>{identity.style.setProperty('--tilt-x',x+'deg');identity.style.setProperty('--tilt-y',y+'deg')};
- const position=()=>{const r=trigger.getBoundingClientRect();const width=Math.min(510,window.innerWidth-32);identity.style.setProperty('--panel-x',Math.max(16,Math.min(r.left-12,window.innerWidth-width-16))+'px');identity.style.setProperty('--panel-y',Math.max(12,r.top-12)+'px')};
+ const position=()=>{const r=trigger.getBoundingClientRect();const width=Math.min(286,window.innerWidth-24);identity.style.setProperty('--panel-x',Math.max(12,Math.min(r.left,window.innerWidth-width-12))+'px');identity.style.setProperty('--panel-y',Math.max(12,Math.min(r.bottom+8,window.innerHeight-180))+'px')};
  function setOpen(next,{pin=false,restore=false}={}){
   cancelOpen();cancelClose();
   if(next){position();opened=true;pinned=pinned||pin;panel.inert=false;identity.classList.add('is-open');document.body.classList.add('identity-open');}
@@ -38,11 +38,10 @@ if(identity&&trigger&&panel&&veil&&dismiss){
  identity.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){blocked=false;cancelOpen();if(opened)scheduleClose()}});
  panel.addEventListener('pointerenter',cancelClose);
  panel.addEventListener('pointerleave',e=>{tilt();if(e.pointerType==='mouse')scheduleClose()});
- veil.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&opened)scheduleClose()});
- veil.addEventListener('click',()=>setOpen(false,{restore:true}));
+ document.addEventListener('pointerdown',e=>{if(!identity.contains(e.target)){cancelOpen();if(opened)setOpen(false)}});
  trigger.addEventListener('click',()=>{if(opened&&pinned){setOpen(false,{restore:true});return}setOpen(true,{pin:true});dismiss.focus({preventScroll:true})});
  dismiss.addEventListener('click',()=>setOpen(false,{restore:true}));
- panel.addEventListener('pointermove',e=>{if(!opened||e.pointerType!=='mouse'||!fine.matches||reduced.matches)return;const r=panel.getBoundingClientRect();if(!r.width||!r.height)return;const bound=n=>Math.max(-2.2,Math.min(2.2,n));tilt(bound((.5-(e.clientY-r.top)/r.height)*4.4),bound(((e.clientX-r.left)/r.width-.5)*4.4))});
+ panel.addEventListener('pointermove',e=>{if(!opened||e.pointerType!=='mouse'||!fine.matches||reduced.matches)return;const r=panel.getBoundingClientRect();if(!r.width||!r.height)return;const bound=n=>Math.max(-1,Math.min(1,n));tilt(bound((.5-(e.clientY-r.top)/r.height)*2),bound(((e.clientX-r.left)/r.width-.5)*2))});
  identity.addEventListener('focusout',e=>{if(opened&&e.relatedTarget&&!identity.contains(e.relatedTarget))setOpen(false)});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened){e.preventDefault();setOpen(false,{restore:true})}});
  panel.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>setOpen(false,{restore:true})));

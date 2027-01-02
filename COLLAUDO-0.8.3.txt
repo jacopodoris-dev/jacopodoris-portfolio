@@ -1,0 +1,12 @@
+JD / Creative Studio – 0.8.3 Micro Floating Menu
+Aggiornamento cumulativo 0.8.0–0.8.3, solo ramo di prova jacopodoris-dev-patch-1.
+Non pubblicare il deploy in produzione.
+Menu ancorato sotto JD, 286 px, proporzioni ridotte, ombra leggera,
+inclinazione massima 1 grado, nessuna oscurazione o ridimensionamento delle immagini.
+Il nome completo è nel menu; il marchio JD rimane fermo.
+Hover o click su computer, tap su telefono; chiusura X, Escape, link o click esterno.
+La versione mobile non occupa tutto lo schermo. Rispetta reduced motion.
+Mantiene i contenuti, il login, le categorie, gli archivi e le funzionalità della 0.8.2.
+28 test automatici superati, build locale riuscita.
+Da verificare su deploy: hover JD, ritorno alla galleria, click esterno,
+tastiera, touch, entrambe le lingue. Nessuna prova visiva live eseguita.

@@ -349,25 +349,68 @@ test('floating navigation has a close button, bilingual controls and a compact a
  const css=await readFile(new URL('../bureau-preview.css',import.meta.url),'utf8');
  assert.match(css,/perspective\(1100px\) rotateX\(var\(--tilt-x\)\)/);
  assert.match(css,/prefers-reduced-motion:reduce/);
+ assert.match(css,/width:min\(286px,calc\(100vw - 24px\)\)/);
+ assert.match(css,/\.identity-veil\{display:none\}/);
+ assert.doesNotMatch(css,/body\.identity-open>main\{transform:scale/);
 });
 test('floating navigation interactions: hover, close, pin, escape, tilt limits and reduced motion',async()=>{
  const vm=await import('node:vm');const nodes={};let doc;
- function element(){const cls=new Set(),handlers={},attrs={},props={};return {handlers,attrs,props,children:[],classList:{add:x=>cls.add(x),remove:x=>cls.delete(x),contains:x=>cls.has(x)},style:{setProperty:(a,v)=>props[a]=v},setAttribute:(a,v)=>attrs[a]=v,querySelectorAll(){return this.children},addEventListener:(a,f)=>handlers[a]=f,contains(x){return x===this||this.children.includes(x)},focus(){doc.activeElement=this},getBoundingClientRect:()=>({left:60,top:40,width:510,height:400})}}
+ function element(){const cls=new Set(),handlers={},attrs={},props={};return {handlers,attrs,props,children:[],classList:{add:x=>cls.add(x),remove:x=>cls.delete(x),contains:x=>cls.has(x)},style:{setProperty:(a,v)=>props[a]=v},setAttribute:(a,v)=>attrs[a]=v,querySelectorAll(){return this.children},addEventListener:(a,f)=>handlers[a]=f,contains(x){return x===this||this.children.includes(x)},focus(){doc.activeElement=this},getBoundingClientRect:()=>({left:60,top:40,width:286,height:260})}}
  for(const k of ['identity','identityTrigger','identityPanel','identityVeil','identityClose','projectDialog','closeDialog'])nodes[k]=element();
+ nodes.identityTrigger.getBoundingClientRect=()=>({left:60,top:40,bottom:75,width:55,height:35});
  const link=element();nodes.identityPanel.children=[link,nodes.identityClose];nodes.identity.children=[nodes.identityTrigger,nodes.identityPanel,nodes.identityClose,nodes.identityVeil,link];
  const body=element(),documentEvents={},windowEvents={},timers=new Map();let seq=0,reduce=false;
  doc={body,activeElement:null,querySelector:s=>nodes[s.slice(1)],querySelectorAll:()=>[],addEventListener:(a,f)=>documentEvents[a]=f};
- const ctx={document:doc,window:{innerWidth:1000,matchMedia:q=>({get matches(){return q.includes('reduced-motion')?reduce:true}}),addEventListener:(a,f)=>windowEvents[a]=f},setTimeout:f=>{timers.set(++seq,f);return seq},clearTimeout:id=>timers.delete(id)};
+ const ctx={document:doc,window:{innerWidth:1000,innerHeight:900,matchMedia:q=>({get matches(){return q.includes('reduced-motion')?reduce:true}}),addEventListener:(a,f)=>windowEvents[a]=f},setTimeout:f=>{timers.set(++seq,f);return seq},clearTimeout:id=>timers.delete(id)};
  const flush=()=>{for(const [id,f] of [...timers]){timers.delete(id);f()}};
  vm.runInNewContext(await readFile(new URL('../bureau-preview.js',import.meta.url),'utf8'),ctx);
  const trigger=nodes.identityTrigger,panel=nodes.identityPanel,close=nodes.identityClose,identity=nodes.identity,veil=nodes.identityVeil;
  assert.equal(panel.inert,true);assert.equal(trigger.attrs['aria-expanded'],'false');
- trigger.handlers.pointerenter({pointerType:'mouse'});flush();assert.equal(panel.inert,false);assert.equal(body.classList.contains('identity-open'),true);
- panel.handlers.pointermove({pointerType:'mouse',clientX:9999,clientY:-9999});assert.equal(identity.props['--tilt-x'],'2.2deg');assert.equal(identity.props['--tilt-y'],'2.2deg');
+ trigger.handlers.pointerenter({pointerType:'mouse'});flush();assert.equal(panel.inert,false);assert.equal(body.classList.contains('identity-open'),true);assert.equal(identity.props['--panel-x'],'60px');assert.equal(identity.props['--panel-y'],'83px');
+ panel.handlers.pointermove({pointerType:'mouse',clientX:9999,clientY:-9999});assert.equal(identity.props['--tilt-x'],'1deg');assert.equal(identity.props['--tilt-y'],'1deg');
  panel.handlers.pointerleave({pointerType:'mouse'});flush();assert.equal(panel.inert,true);
- trigger.handlers.click();assert.equal(doc.activeElement,close);veil.handlers.pointerenter({pointerType:'mouse'});flush();assert.equal(panel.inert,false);
+ trigger.handlers.click();assert.equal(doc.activeElement,close);documentEvents.pointerdown({target:panel});flush();assert.equal(panel.inert,false);
  reduce=true;panel.handlers.pointermove({pointerType:'mouse',clientX:9999,clientY:9999});assert.equal(identity.props['--tilt-x'],'0deg');
  documentEvents.keydown({key:'Escape',preventDefault(){}});assert.equal(panel.inert,true);assert.equal(doc.activeElement,trigger);
+ trigger.handlers.click();documentEvents.pointerdown({target:element()});assert.equal(panel.inert,true);
  trigger.handlers.click();close.handlers.click();assert.equal(body.classList.contains('identity-open'),false);
  trigger.handlers.click();link.handlers.click();assert.equal(panel.inert,true);assert.equal(trigger.attrs['aria-expanded'],'false');
+});
+
+test('captions are never permanently displayed by click focus or coarse-pointer layout',async()=>{
+ const css=await readFile(new URL('../creative-public.css',import.meta.url),'utf8');
+ assert.doesNotMatch(css,/\.has-project:focus-within\s+\.project-open-label/);
+ assert.doesNotMatch(css,/@media\(hover:none\).*\.has-project \.project-open-label\{opacity:1\}/);
+ assert.match(css,/\.home-project-trigger:focus-visible \.project-open-label/);
+ assert.match(css,/\.home-item\.is-name-revealed \.project-open-label/);
+ assert.match(css,/data-jd-pointer="touch".*\.project-open-label\{opacity:0\}/);
+});
+test('touch project caption reveals on first tap, closes on scroll/outside and opens on second tap; mouse and keyboard open immediately',async()=>{
+ const vm=await import('node:vm');let opened=0;
+ class N{
+  constructor(tag){this.tagName=tag;this.children=[];this.className='';this.attributes={};this.events={};this.style={setProperty(){}};this.classList={add:s=>this.classList.toggle(s,true),toggle:(s,f)=>{const a=new Set(this.className.split(' ').filter(Boolean));if(f??!a.has(s))a.add(s);else a.delete(s);this.className=[...a].join(' ')},contains:s=>this.className.split(' ').includes(s)}}
+  append(...nodes){for(const node of nodes)this.children.push(...(node.tagName==='fragment'?node.children:[node]))}
+  replaceChildren(...nodes){this.children=[];this.append(...nodes)}
+  setAttribute(a,v){this.attributes[a]=v}
+  addEventListener(a,fn){this.events[a]=fn}
+  querySelector(s){return s==='#dialogNum'?num:null}
+  contains(n){return n===this||this.children.some(c=>c.contains(n))}
+  showModal(){this.open=true;opened++}
+ }
+ const num=new N('span'),gallery=new N('gallery'),dialog=new N('dialog'),de={},we={},document={body:{dataset:{}},createElement:t=>new N(t),createDocumentFragment:()=>new N('fragment'),querySelector:s=>s==='.projects'?gallery:s==='#projectDialog'?dialog:null,addEventListener:(k,fn)=>de[k]=fn};
+ const ctx={document,location:{search:'?layout=edit'},URL,URLSearchParams,console,addEventListener:(k,fn)=>we[k]=fn};ctx.window=ctx;vm.createContext(ctx);
+ vm.runInContext(await readFile(new URL('../creative-model.js',import.meta.url),'utf8'),ctx);
+ vm.runInContext(await readFile(new URL('../creative-public.js',import.meta.url),'utf8'),ctx);
+ const image=W.createHome('one','image','Nome progetto');image.cover.src='assets/img/1.jpg';image.home.opens=true;image.description='Descrizione';
+ ctx.JDRenderCreative({projects:[image]});
+ const nodes=n=>[n,...n.children.flatMap(nodes)],card=nodes(gallery).find(n=>n.classList.contains('home-item')),trigger=nodes(card).find(n=>n.classList.contains('home-project-trigger'));
+ const event=(type,detail=1)=>({pointerType:type,detail,target:trigger,preventDefault(){}});
+ const tap=()=>{de.pointerdown(event('touch'));card.events.pointerdown(event('touch'));trigger.onclick(event('touch'))};
+ assert.equal(card.classList.contains('is-name-revealed'),false);
+ tap();assert.equal(card.classList.contains('is-name-revealed'),true);assert.equal(opened,0);
+ we.scroll();assert.equal(card.classList.contains('is-name-revealed'),false);
+ tap();de.pointerdown({pointerType:'touch',target:new N('outside')});assert.equal(card.classList.contains('is-name-revealed'),false);
+ tap();tap();assert.equal(opened,1);assert.equal(card.classList.contains('is-name-revealed'),false);
+ dialog.open=false;trigger.onclick(event('mouse'));assert.equal(opened,2);
+ dialog.open=false;de.keydown({key:'Tab'});trigger.onclick(event('',0));assert.equal(opened,3);
 });
