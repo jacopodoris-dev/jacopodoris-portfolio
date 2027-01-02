@@ -1,14 +1,5 @@
 (()=>{'use strict';const C=window.JDC,cfg=window.JD_CREATIVE_CONFIG,preview=document.body.dataset.preview==='true',params=new URLSearchParams(location.search),requested=preview?params.get('project'):null;
 const state=msg=>{const target=document.getElementById('preview-state');if(target)target.textContent=msg};
-function render(content){if(!content||!Array.isArray(content.projects))throw Error('Bozza non valida');const gallery=document.querySelector('.projects'),dialog=document.querySelector('#projectDialog');if(!gallery||!dialog)throw Error('Pagina di anteprima non disponibile');const visible=content.projects.filter(C.homeReady);const detail=document.createElement('div');detail.className='creative-detail';
-function fillDetail(target,p){target.replaceChildren(C.el('div','dialog-sub',p.category||''),C.el('h2','',p.title||''));if(p.description)target.append(C.el('p','',p.description));const canvas=C.el('div','jd-canvas');if(p.autoLayout!==false){canvas.classList.add('flow-canvas');for(const b of p.blocks||[])canvas.append(C.flowNode(b))}else{canvas.style.aspectRatio='100 / '+C.clamp(p.height||75,30,2200);for(const b of p.blocks||[])canvas.append(C.blockNode(b))}
-const k=C.homeKind(p);if(k!=='space'&&C.homeReady({...p,visible:true})&&!(k==='image'&&p.blocks?.some(b=>b.type==='image'&&b.src===p.cover.src))){const n=C.homeNode(p);n.classList.add('detail-home-media');target.append(n)}if(p.blocks?.length)target.append(canvas)}
-function open(p,index){dialog.querySelector('#dialogNum').textContent=index>=0?String(index+1).padStart(2,'0')+' / Selected work':'Anteprima progetto non visibile in home';fillDetail(detail,p);if(!dialog.open)dialog.showModal()}
-function showPage(p){const page=document.querySelector('#creative-project-page'),work=document.querySelector('#work'),about=document.querySelector('#about');if(!page||!work)throw Error('Pagina progetto non disponibile.');if(dialog.open)dialog.close();work.hidden=true;if(about)about.hidden=true;page.hidden=false;page.replaceChildren();
-const nav=C.el('div','creative-project-nav');const back=C.el('button','','← Tutti i progetti');back.type='button';back.onclick=()=>{page.hidden=true;work.hidden=false;if(about)about.hidden=false;window.scrollTo(0,0)};nav.append(back,C.el('span','',C.homeReady(p)?'Anteprima progetto':'Anteprima progetto · non visibile nella galleria'));page.append(nav);
-const content=C.el('div','creative-detail');fillDetail(content,p);page.append(content);window.scrollTo(0,0)}
-const frag=document.createDocumentFragment();
-function activate(p){if(preview)showPage(p);else open(p,visible.indexOf(p))}
 function projectLabel(p,opens,asButton=false){
  const n=C.el(asButton?'button':'span','project-open-label'+(asButton?' project-open-button':'')+(!opens?' home-name-only':''));
  if(p.title?.trim())n.append(C.el('span','project-label-name',p.title));
@@ -22,6 +13,15 @@ function nameOnly(item,p){
  // No navigation: a touch only reveals or hides the name of the image.
  item.addEventListener('pointerup',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')item.classList.toggle('is-name-revealed')});
 }
+function render(content){if(!content||!Array.isArray(content.projects))throw Error('Bozza non valida');const gallery=document.querySelector('.projects'),dialog=document.querySelector('#projectDialog');if(!gallery||!dialog)throw Error('Pagina di anteprima non disponibile');const visible=content.projects.filter(C.homeReady);const detail=document.createElement('div');detail.className='creative-detail';
+function fillDetail(target,p){target.replaceChildren(C.el('div','dialog-sub',p.category||''),C.el('h2','',p.title||''));if(p.description)target.append(C.el('p','',p.description));const canvas=C.el('div','jd-canvas');if(p.autoLayout!==false){canvas.classList.add('flow-canvas');for(const b of p.blocks||[])canvas.append(C.flowNode(b))}else{canvas.style.aspectRatio='100 / '+C.clamp(p.height||75,30,2200);for(const b of p.blocks||[])canvas.append(C.blockNode(b))}
+const k=C.homeKind(p);if(k!=='space'&&C.homeReady({...p,visible:true})&&!(k==='image'&&p.blocks?.some(b=>b.type==='image'&&b.src===p.cover.src))){const n=C.homeNode(p);n.classList.add('detail-home-media');target.append(n)}if(p.blocks?.length)target.append(canvas)}
+function open(p,index){dialog.querySelector('#dialogNum').textContent=index>=0?String(index+1).padStart(2,'0')+' / Selected work':'Anteprima progetto non visibile in home';fillDetail(detail,p);if(!dialog.open)dialog.showModal()}
+function showPage(p){const page=document.querySelector('#creative-project-page'),work=document.querySelector('#work'),about=document.querySelector('#about');if(!page||!work)throw Error('Pagina progetto non disponibile.');if(dialog.open)dialog.close();work.hidden=true;if(about)about.hidden=true;page.hidden=false;page.replaceChildren();
+const nav=C.el('div','creative-project-nav');const back=C.el('button','','← Tutti i progetti');back.type='button';back.onclick=()=>{page.hidden=true;work.hidden=false;if(about)about.hidden=false;window.scrollTo(0,0)};nav.append(back,C.el('span','',C.homeReady(p)?'Anteprima progetto':'Anteprima progetto · non visibile nella galleria'));page.append(nav);
+const content=C.el('div','creative-detail');fillDetail(content,p);page.append(content);window.scrollTo(0,0)}
+const frag=document.createDocumentFragment();
+function activate(p){if(preview)showPage(p);else open(p,visible.indexOf(p))}
 function card(p){
  const k=C.homeKind(p),a=C.el('article','home-item'),n=C.homeNode(p),opens=C.hasProjectContent(p);
  a.style.setProperty('--home-span',p.home?.width||2);

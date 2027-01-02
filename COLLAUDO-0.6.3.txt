@@ -1,0 +1,28 @@
+JD / Creative Studio - 0.6.3 CANDIDATO DI COLLAUDO
+02/01/2027
+Base: 0.6.2 / PR #1 / jacopodoris-dev-patch-1 (verificato su GitHub).
+
+Correzione urgente: la funzione per mostrare il nome della copertina statica
+era definita all'interno del renderer e chiamata anche dall'inizializzazione
+esterna. L'errore interrompeva il caricamento prima di ricevere la bozza
+dell'iframe. Ora le funzioni sono condivise nello scope corretto.
+
+Archivio persistente del collaudo:
+- I Deploy Preview di questo progetto riutilizzano lo store site-wide
+  jd-studio-preview-6b38ac81e431304d22e3bdde, cioè lo store dell'attuale 0.6.2.
+  I dati non vengono migrati, cancellati o copiati: si mantiene il nome
+  dell'archivio già in uso. Conservare questo nome nei futuri aggiornamenti.
+- La produzione continua a usare jd-studio-production-v1; gli altri tipi di
+  deploy non pubblicati continuano ad avere uno spazio separato.
+- I Deploy Preview di questo sito condividono ora l'archivio di collaudo:
+  non usarli per test indipendenti/distruttivi con altre PR contemporanee.
+- Le credenziali e il controllo di accesso non cambiano.
+- Prima del deploy esportare comunque la copia JSON come precauzione.
+  Se l'archivio compare correttamente, NON importare di nuovo il backup.
+  Non caricare il JSON su GitHub.
+
+Test automatici 13/13, build e sintassi superati. Inclusi inizializzazione
+dell'anteprima con DOM simulato, ricezione del messaggio e render di una
+immagine aggiunta; recupero di bozza, media e contenuti pubblicati da deploy
+successivi e isolamento della produzione. Verificare online dopo il deploy.
+Non caricare questi file su main. Nessun deploy effettuato da questa preparazione.

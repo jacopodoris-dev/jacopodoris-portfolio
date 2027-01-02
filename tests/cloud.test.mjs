@@ -133,3 +133,47 @@ test('homepage markup: independent image has name only, real project has name an
  assert.equal(has(cards[1],'project-label-name')[0].textContent,'Nome progetto');assert.equal(has(cards[1],'project-label-action')[0].textContent,'Apri progetto ↗');assert.equal(has(cards[1],'home-project-trigger').length,1);
  assert.deepEqual(cards[2].children.map(n=>n.tagName),['video','button']);assert.deepEqual(cards[3].children.map(n=>n.tagName),['a','button']);
 });
+
+test('fixed startup: static image names do not abort the iframe preview message listener',async()=>{
+ const vm=await import('node:vm');
+ class N{
+  constructor(tag,cls='',txt=''){this.tagName=tag;this.children=[];this.className=cls;this.textContent=txt;this.attributes={};this.style={setProperty(){}};this.classList={add:(s)=>{this.className+=' '+s},toggle(){}}}
+  append(...nodes){for(const node of nodes)this.children.push(...(node.tagName==='fragment'?node.children:[node]))}
+  replaceChildren(...nodes){this.children=[];this.append(...nodes)}
+  setAttribute(a,v){this.attributes[a]=v}
+  addEventListener(){}
+  querySelector(sel){return this.select?.[sel]||null}
+  remove(){this.removed=true}
+  replaceWith(node){this.replacement=node}
+ }
+ const overlay=new N('span','overlay'),title=new N('strong','','Vecchia copertina'),visual=new N('div','visual');visual.select={'.overlay':overlay,'.overlay strong':title};
+ const old=new N('a','project');old.select={'.visual':visual};old.append(visual);
+ const gallery=new N('div'),dialog=new N('dialog'),status=new N('span');
+ const document={body:{dataset:{preview:'true'}},createElement:t=>new N(t),createDocumentFragment:()=>new N('fragment'),querySelectorAll:s=>s==='.projects a.project[data-project]'?[old]:[],querySelector:s=>s==='.projects'?gallery:s==='#projectDialog'?dialog:null,getElementById:s=>s==='preview-state'?status:null};
+ const listeners={},messages=[],parent={postMessage:(v)=>messages.push(v)},ctx={document,location:{search:'?mode=embedded',origin:'https://test.invalid'},URL,URLSearchParams,console,parent,setTimeout:()=>0,addEventListener:(k,fn)=>{listeners[k]=fn}};ctx.window=ctx;vm.createContext(ctx);
+ vm.runInContext(await readFile(new URL('../creative-model.js',import.meta.url),'utf8'),ctx);
+ vm.runInContext(await readFile(new URL('../creative-public.js',import.meta.url),'utf8'),ctx);
+ assert.equal(overlay.removed,true);assert.ok(old.replacement);assert.equal(typeof listeners.message,'function');
+ const doc=C.seed();const p=W.createHome('new-test','image','Auto di prova');p.cover.src='assets/img/1.jpg';doc.projects.push(p);
+ listeners.message({source:parent,origin:'https://test.invalid',data:{type:'jd-preview',content:doc}});
+ assert.match(status.textContent,/ANTEPRIMA DELLA BOZZA/);assert.equal(messages[0]?.type,'jd-preview-ready');
+ const walk=n=>[n,...n.children.flatMap(walk)];assert.equal(walk(gallery).filter(n=>n.className.split(' ').includes('home-item')).length,7);
+ assert.ok(walk(gallery).some(n=>n.textContent==='Auto di prova'));
+});
+
+test('permanent QA archive reuses old 0.6.2 draft and media across new deploys, production remains separate',async()=>{
+ const prior={deploy:{context:'deploy-preview',id:'previous-062-test',published:false}},next={deploy:{context:'deploy-preview',id:'next-063-test',published:false}},after={deploy:{context:'deploy-preview',id:'future-064-test',published:false}};
+ const previous=handler(),cookie=await login(previous,prior),doc=C.seed();
+ const up=await call(previous,'upload',{ctx:prior,cookie,body:png,headers:{'content-type':'image/png'}});assert.equal(up.status,200);const {src}=await up.json();
+ const p=W.createHome('persistent','image','Foto recuperata');W.setCover(p,{type:'image',src,naturalWidth:1,naturalHeight:1});doc.projects.push(p);W.categoryInit(doc);
+ assert.equal((await call(previous,'draft',{ctx:prior,cookie,value:doc})).status,200);
+ const durable=()=>makeHandler({env:k=>config[k],storeFor,secure:false,previewArchive:'jd-studio-preview-previous-062-test'});
+ const h=durable(),c=await login(h,next);assert.deepEqual((await (await call(h,'draft',{ctx:next,cookie:c})).json()).content,doc);
+ assert.equal((await call(h,src.split('op=')[1],{ctx:next,cookie:c})).status,200);assert.equal((await call(h,src.split('op=')[1],{ctx:next})).status,404);
+ assert.equal((await call(h,'publish',{ctx:next,cookie:c,value:doc})).status,200);
+ const newer=durable(),c2=await login(newer,after);assert.deepEqual((await (await call(newer,'draft',{ctx:after,cookie:c2})).json()).content,doc);
+ assert.ok((await (await call(newer,'public',{ctx:after})).json()).content.projects.some(p=>p.id==='persistent'));
+ const prodCookie=await login(newer,prod);assert.equal((await (await call(newer,'draft',{ctx:prod,cookie:prodCookie})).json()).content,null);
+ assert.equal((await (await call(newer,'public',{ctx:prod})).json()).content,null);assert.equal((await call(newer,src.split('op=')[1],{ctx:prod,cookie:prodCookie})).status,404);
+ const branch={deploy:{context:'branch-deploy',id:'private-branch-test',published:false}},branchCookie=await login(newer,branch);assert.equal((await (await call(newer,'draft',{ctx:branch,cookie:branchCookie})).json()).content,null);
+});
