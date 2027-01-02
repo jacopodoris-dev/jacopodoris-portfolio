@@ -1,0 +1,32 @@
+JD / Creative Studio - 0.6.1 CANDIDATO DI COLLAUDO
+02/01/2027
+
+Base: 0.6.0 / PR #1 / jacopodoris-dev-patch-1.
+NON caricare su main. Prima del nuovo deploy, esportare la bozza dalla
+versione precedente (Esporta copia JSON) e conservarla in privato: ogni nuovo
+deploy di prova ha uno spazio dati separato. Non caricare il JSON su GitHub.
+Dopo il deploy, accedere e importare la copia tramite Importa copia, se si
+desidera recuperare la bozza precedente.
+
+Novità:
+- Categoria / ruolo: menu alimentato dalle categorie già utilizzate e dal
+  catalogo della bozza, ordinamento alfabetico, campo Cerca categoria.
+- + Aggiungi nuova categoria: digitare il nome e premere Salva categoria;
+  assegnazione al progetto e salvataggio della bozza. Evita duplicati
+  per maiuscole/minuscole, spazi e forme Unicode equivalenti.
+- Gestisci categorie: rinomina anche negli elementi associati (con conferma);
+  elimina solo categorie non in uso; annulla/ripeti e backup JSON supportati.
+- Catalogo privato nel manifest della bozza; non viene esposto pubblicamente.
+  Il nome della categoria associata a una pagina pubblicata resta visibile
+  come prima. Massimo 500 categorie, 250 caratteri per nome.
+- User Guide in alto: apre Description & User Guide in una nuova scheda.
+  La guida è in italiano, con denominazione inglese.
+- Nessun cambiamento alla home pubblica o alle funzioni di pubblicazione
+  esistenti, fatta eccezione per l'esclusione del nuovo catalogo privato.
+
+Test automatici 9/9, build e controlli di sintassi superati.
+Test categorie: recupero categorie preesistenti, deduplicazione, conservazione
+di categorie inutilizzate, rinomina e blocco eliminazione di categorie in uso,
+reload da secondo accesso, validazione server, catalogo escluso dal pubblico.
+Il browser locale non è disponibile (eseguibile Chromium mancante); collaudare
+l'interfaccia nella Deploy Preview prima di rilasciare.

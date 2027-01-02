@@ -34,5 +34,46 @@ function saver({put,get,onState=()=>{}}){
  }
  return {save,flush:()=>chain,dirty:()=>latest!==verified};
 }
-const api={eligible,createProject,createHome,titleFromFile,batchHome,addImage,setCover,recoverCover,arrange,saver};if(typeof module==='object')module.exports=api;else root.JDWorkflow=api;
+
+// Categories are editorial library metadata, persisted in the private draft.
+const categoryName=v=>String(v??'').normalize('NFKC').trim().replace(/\s+/gu,' ');
+const categoryKey=v=>categoryName(v).toLocaleLowerCase('it-IT');
+const categoryValid=v=>typeof v==='string'&&v.length<=250&&!/[\x00-\x1f\x7f]/u.test(v)&&categoryName(v).length>0&&categoryName(v).length<=250;
+const categoryLimit=500;
+function categoryList(doc){
+ const out=new Map();
+ for(const v of [...(Array.isArray(doc.categories)?doc.categories:[]),...doc.projects.map(p=>p.category)]){
+  if(typeof v!=='string'||!v.trim())continue;const name=categoryName(v);
+  if(!out.has(categoryKey(name)))out.set(categoryKey(name),name);
+ }
+ return [...out.values()].sort((a,b)=>a.localeCompare(b,'it',{sensitivity:'base',numeric:true}));
+}
+function categoryInit(doc){doc.categories=categoryList(doc);return doc.categories}
+function categoryStored(doc){return doc.categories===undefined||(Array.isArray(doc.categories)&&doc.categories.length<=categoryLimit&&doc.categories.every(categoryValid)&&new Set(doc.categories.map(categoryKey)).size===doc.categories.length)}
+function categoryNameChecked(raw){
+ const name=categoryName(raw);if(!categoryValid(name))throw Error('Inserisci un nome valido (massimo 250 caratteri).');return name;
+}
+function categoryAssign(doc,id,raw){
+ const p=doc.projects.find(p=>p.id===id);if(!p)throw Error('Elemento non trovato.');
+ let list=categoryList(doc);
+ if(raw===''){p.category='';doc.categories=list;return ''}
+ const name=categoryNameChecked(raw),found=list.find(v=>categoryKey(v)===categoryKey(name));
+ if(!found){if(list.length>=categoryLimit)throw Error('Massimo 500 categorie. Elimina una categoria non utilizzata.');list.push(name)}
+ p.category=found||name;doc.categories=list.sort((a,b)=>a.localeCompare(b,'it',{sensitivity:'base',numeric:true}));return p.category;
+}
+function categoryUsage(doc,raw){const key=categoryKey(raw);return doc.projects.filter(p=>categoryKey(p.category)===key).length}
+function categoryRename(doc,old,raw){
+ const list=categoryList(doc),key=categoryKey(old),name=categoryNameChecked(raw),next=categoryKey(name);
+ if(!list.some(v=>categoryKey(v)===key))throw Error('Categoria non trovata.');
+ if(next!==key&&list.some(v=>categoryKey(v)===next))throw Error('Esiste già una categoria con questo nome.');
+ doc.categories=list.map(v=>categoryKey(v)===key?name:v);
+ for(const p of doc.projects)if(categoryKey(p.category)===key)p.category=name;
+ categoryInit(doc);return name;
+}
+function categoryRemove(doc,raw){
+ const key=categoryKey(raw);if(categoryUsage(doc,raw))throw Error('Categoria in uso: prima cambia la categoria dei progetti associati.');
+ doc.categories=categoryList(doc).filter(v=>categoryKey(v)!==key);
+}
+
+const api={categoryList,categoryInit,categoryStored,categoryAssign,categoryUsage,categoryRename,categoryRemove,categoryKey,eligible,createProject,createHome,titleFromFile,batchHome,addImage,setCover,recoverCover,arrange,saver};if(typeof module==='object')module.exports=api;else root.JDWorkflow=api;
 })(typeof window==='undefined'?globalThis:window);

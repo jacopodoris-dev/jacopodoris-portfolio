@@ -53,3 +53,39 @@ test('batch failures isolated, capacity checked before upload',async()=>{
  const r=await W.batchHome(files,opts);assert.equal(r.items.length,2);assert.equal(r.errors.length,1);assert.equal(r.items[0].title,'a');assert.equal(r.items[1].title,'b');assert.equal(calls,3);
  await assert.rejects(W.batchHome(files,{...opts,existing:98}),/Massimo 100/);assert.equal(calls,3);
 });
+
+test('category catalogue: migrate existing, reuse case/space variants, retain unused, rename all and undo-friendly snapshots',()=>{
+ const d=C.seed(),original=structuredClone(d);
+ assert.ok(W.categoryStored(d));W.categoryInit(d);
+ assert.equal(d.categories.length,5);assert.deepEqual(d.projects,original.projects);
+ const a=d.projects[0],b=d.projects[1];
+ W.categoryAssign(d,a.id,' Automotive  ');W.categoryAssign(d,b.id,'automotive');
+ assert.equal(a.category,'Automotive');assert.equal(b.category,'Automotive');
+ assert.equal(d.categories.filter(v=>W.categoryKey(v)==='automotive').length,1);
+ assert.ok(d.categories.includes('Visual research'));assert.equal(W.categoryUsage(d,'automotive'),2);
+ assert.throws(()=>W.categoryRemove(d,'Automotive'),/in uso/);
+ assert.throws(()=>W.categoryRename(d,'Automotive','Editorial design'),/già/);
+ const saved=structuredClone(d);W.categoryRename(d,'automotive','Automotive design');
+ assert.equal(a.category,'Automotive design');assert.equal(b.category,'Automotive design');
+ assert.equal(W.categoryUsage(saved,'Automotive'),2);
+ W.categoryAssign(d,a.id,'');W.categoryAssign(d,b.id,'Publication');
+ assert.ok(d.categories.includes('Automotive design'));
+ W.categoryRemove(d,'Automotive design');assert.ok(!d.categories.includes('Automotive design'));
+ assert.ok(W.categoryStored(d));assert.throws(()=>W.categoryAssign(d,a.id,'x'.repeat(251)),/250/);
+});
+test('category catalogue: cloud save/reload independent login, private unused names, publish existing project category, reject invalid catalogues',async()=>{
+ const ctx={deploy:{context:'deploy-preview',id:'categories-061',published:false}},h=handler(),cookie=await login(h,ctx),doc=C.seed();
+ W.categoryInit(doc);W.categoryAssign(doc,doc.projects[0].id,'Automotive');
+ W.categoryAssign(doc,doc.projects[1].id,'Unpublished private concept');W.categoryAssign(doc,doc.projects[1].id,'Art direction');
+ assert.equal((await call(h,'draft',{ctx,cookie,value:doc})).status,200);
+ const h2=handler(),cookie2=await login(h2,ctx);
+ assert.deepEqual((await (await call(h2,'draft',{ctx,cookie:cookie2})).json()).content,doc);
+ assert.equal((await call(h2,'publish',{ctx,cookie:cookie2,value:doc})).status,200);
+ const published=(await (await call(h2,'public',{ctx})).json()).content;
+ assert.equal(published.categories,undefined);assert.equal(published.projects[0].category,'Automotive');
+ assert.ok(!JSON.stringify(published).includes('Unpublished private concept'));
+ for(const catalog of [['Auto',' auto '],[''],[42],['a'.repeat(251)],Array.from({length:501},(_,i)=>'c'+i)]){
+  const bad={...doc,categories:catalog};assert.equal((await call(h2,'draft',{ctx,cookie:cookie2,value:bad})).status,400);
+ }
+ assert.deepEqual((await (await call(h2,'draft',{ctx,cookie:cookie2})).json()).content,doc);
+});
