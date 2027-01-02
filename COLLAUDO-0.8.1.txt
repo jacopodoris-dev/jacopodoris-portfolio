@@ -1,0 +1,14 @@
+JD / Creative Studio - 0.8.1 Floating Panel
+Aggiornamento dalla 0.8.0, da caricare nel solo ramo di prova
+jacopodoris-dev-patch-1. Non pubblicare il deploy sul sito ufficiale.
+Menu flottante: profondità, ombre morbide, lieve parallasse, sfondo
+attenuato, animazione ridotta su smartphone e con prefers-reduced-motion.
+Work/About/Contact, Creative Studio separato, IT/EN. Chiusura tramite X,
+Escape, click esterno o navigazione. Hover desktop e tap/click.
+Il simbolo @ in fondo alla pagina apre il medesimo indirizzo email
+di Jacopo; etichetta accessibile e tooltip, senza indirizzo visibile.
+Nessuna modifica all'archivio, al login o alla disposizione delle foto.
+Identità e recupero password della 0.8.0 rimangono in fase di collaudo.
+26 test automatici superati, build locale riuscita.
+Da verificare visivamente sul deploy: hover JD, click/tap, 3D leggero,
+chiusura, lingua, layout smartphone e collegamento @.

@@ -335,3 +335,39 @@ test('Identity callback redirects only to the same-origin workspace, ignores nor
   assert.equal(target,hash==='#work'?null:'https://preview.example.invalid/creative-studio.html'+hash);
  }
 });
+
+test('floating navigation has a close button, bilingual controls and a compact accessible email in both views',async()=>{
+ for(const page of ['index.html','creative-preview.html']){
+  const html=await readFile(new URL('../'+page,import.meta.url),'utf8');
+  assert.match(html,/<div class="identity-panel" id="identityPanel" aria-hidden="true" inert>/);
+  assert.match(html,/<button[^>]+id="identityClose"[^>]+aria-label="Chiudi navigazione"/);
+  assert.match(html,/<a href="#work">Work<\/a>/);
+  assert.match(html,/<a class="mail" href="mailto:jacopodoris@gmail.com" aria-label="Scrivi a Jacopo Doris"[^>]*>@<\/a>/);
+  assert.doesNotMatch(html,/<a href="#work">Index <span>01/);
+  assert.equal((html.match(/data-jd-language="it"/g)||[]).length,2);
+ }
+ const css=await readFile(new URL('../bureau-preview.css',import.meta.url),'utf8');
+ assert.match(css,/perspective\(1100px\) rotateX\(var\(--tilt-x\)\)/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+});
+test('floating navigation interactions: hover, close, pin, escape, tilt limits and reduced motion',async()=>{
+ const vm=await import('node:vm');const nodes={};let doc;
+ function element(){const cls=new Set(),handlers={},attrs={},props={};return {handlers,attrs,props,children:[],classList:{add:x=>cls.add(x),remove:x=>cls.delete(x),contains:x=>cls.has(x)},style:{setProperty:(a,v)=>props[a]=v},setAttribute:(a,v)=>attrs[a]=v,querySelectorAll(){return this.children},addEventListener:(a,f)=>handlers[a]=f,contains(x){return x===this||this.children.includes(x)},focus(){doc.activeElement=this},getBoundingClientRect:()=>({left:60,top:40,width:510,height:400})}}
+ for(const k of ['identity','identityTrigger','identityPanel','identityVeil','identityClose','projectDialog','closeDialog'])nodes[k]=element();
+ const link=element();nodes.identityPanel.children=[link,nodes.identityClose];nodes.identity.children=[nodes.identityTrigger,nodes.identityPanel,nodes.identityClose,nodes.identityVeil,link];
+ const body=element(),documentEvents={},windowEvents={},timers=new Map();let seq=0,reduce=false;
+ doc={body,activeElement:null,querySelector:s=>nodes[s.slice(1)],querySelectorAll:()=>[],addEventListener:(a,f)=>documentEvents[a]=f};
+ const ctx={document:doc,window:{innerWidth:1000,matchMedia:q=>({get matches(){return q.includes('reduced-motion')?reduce:true}}),addEventListener:(a,f)=>windowEvents[a]=f},setTimeout:f=>{timers.set(++seq,f);return seq},clearTimeout:id=>timers.delete(id)};
+ const flush=()=>{for(const [id,f] of [...timers]){timers.delete(id);f()}};
+ vm.runInNewContext(await readFile(new URL('../bureau-preview.js',import.meta.url),'utf8'),ctx);
+ const trigger=nodes.identityTrigger,panel=nodes.identityPanel,close=nodes.identityClose,identity=nodes.identity,veil=nodes.identityVeil;
+ assert.equal(panel.inert,true);assert.equal(trigger.attrs['aria-expanded'],'false');
+ trigger.handlers.pointerenter({pointerType:'mouse'});flush();assert.equal(panel.inert,false);assert.equal(body.classList.contains('identity-open'),true);
+ panel.handlers.pointermove({pointerType:'mouse',clientX:9999,clientY:-9999});assert.equal(identity.props['--tilt-x'],'2.2deg');assert.equal(identity.props['--tilt-y'],'2.2deg');
+ panel.handlers.pointerleave({pointerType:'mouse'});flush();assert.equal(panel.inert,true);
+ trigger.handlers.click();assert.equal(doc.activeElement,close);veil.handlers.pointerenter({pointerType:'mouse'});flush();assert.equal(panel.inert,false);
+ reduce=true;panel.handlers.pointermove({pointerType:'mouse',clientX:9999,clientY:9999});assert.equal(identity.props['--tilt-x'],'0deg');
+ documentEvents.keydown({key:'Escape',preventDefault(){}});assert.equal(panel.inert,true);assert.equal(doc.activeElement,trigger);
+ trigger.handlers.click();close.handlers.click();assert.equal(body.classList.contains('identity-open'),false);
+ trigger.handlers.click();link.handlers.click();assert.equal(panel.inert,true);assert.equal(trigger.attrs['aria-expanded'],'false');
+});

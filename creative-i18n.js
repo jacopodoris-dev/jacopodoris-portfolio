@@ -1,5 +1,7 @@
 (function(root){'use strict';
 const dictionary={
+ "Chiudi navigazione":"Close navigation",
+ "Scrivi a Jacopo Doris":"Email Jacopo Doris",
  "Il mio account": "My account",
  "Account personale": "Personal account",
  "Accesso precedente": "Previous access",
@@ -333,7 +335,7 @@ const dictionary={
  "Se lasci un campo vuoto viene mostrato il testo originale.": "Leave a field empty to display the original text.",
  "Attendi il salvataggio prima di cambiare lingua.": "Wait for saving before changing language."
 };
-const italianStatic={"Index":"Indice","About":"Informazioni","Contact":"Contatti","Information":"Informazioni","WORK / SELECTED PROJECTS":"LAVORI / PROGETTI SELEZIONATI","Back to top ↑":"Torna in alto ↑","Based in Milan, Italy. A selection of visual experiments, images and editorial explorations.":"Con sede a Milano, Italia. Una selezione di sperimentazioni visive, immagini e ricerche editoriali.","Close ×":"Chiudi ×","Role":"Ruolo","Status":"Stato","In review":"In revisione","Project preview — the final description, credits, year and client will be defined with Jacopo.":"Anteprima progetto — descrizione definitiva, crediti, anno e cliente saranno definiti con Jacopo.","ART DIRECTION / VISUAL DESIGN":"ART DIRECTION / VISUAL DESIGN","User Guide ↗":"Guida ↗"};
+const italianStatic={"Work":"Lavori","Index":"Indice","About":"Informazioni","Contact":"Contatti","Information":"Informazioni","WORK / SELECTED PROJECTS":"LAVORI / PROGETTI SELEZIONATI","Back to top ↑":"Torna in alto ↑","Based in Milan, Italy. A selection of visual experiments, images and editorial explorations.":"Con sede a Milano, Italia. Una selezione di sperimentazioni visive, immagini e ricerche editoriali.","Close ×":"Chiudi ×","Role":"Ruolo","Status":"Stato","In review":"In revisione","Project preview — the final description, credits, year and client will be defined with Jacopo.":"Anteprima progetto — descrizione definitiva, crediti, anno e cliente saranno definiti con Jacopo.","ART DIRECTION / VISUAL DESIGN":"ART DIRECTION / VISUAL DESIGN","User Guide ↗":"Guida ↗"};
 function translate(value,lang){
  if(typeof value!=='string'||lang!=='en')return value;
  if(Object.prototype.hasOwnProperty.call(dictionary,value))return dictionary[value];
