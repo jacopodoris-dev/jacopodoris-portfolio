@@ -1,0 +1,16 @@
+JD / Creative Studio – 0.7.0 / Editorial Design
+Aggiornamento esclusivamente per il ramo di collaudo; non unire a main.
+La modalità editoriale è facoltativa; gli archivi esistenti conservano la
+grafica precedente fino all'attivazione esplicita. Le impostazioni editoriali
+sono separate dai dati di copertina, galleria e categorie.
+1. Prima di iniziare, esportare una copia JSON.
+2. Attivare Modalità editoriale, impostare margini e ritmo, usare lo schema
+   per selezionare un elemento. Scegliere larghezza, posizione e spazio extra.
+3. Controllare Anteprima homepage su desktop e smartphone; disattivare la
+   modalità per tornare alla grafica precedente. Pubblica riguarda il collaudo.
+4. Verificare che progetti e media rimangano presenti al nuovo accesso.
+Guida integrata aggiornata: Description & User Guide.
+Test Node: 15/15, inclusi archivio stabile, salvataggio, pubblicazione,
+validazione impostazioni e ordine/posizioni editoriali.
+Build locale: riuscita. Browser visuale locale non disponibile (binario
+Chromium mancante), quindi controllo visivo finale da effettuare in preview.

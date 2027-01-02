@@ -17,7 +17,7 @@ function render(content){if(!content||!Array.isArray(content.projects))throw Err
 function fillDetail(target,p){target.replaceChildren(C.el('div','dialog-sub',p.category||''),C.el('h2','',p.title||''));if(p.description)target.append(C.el('p','',p.description));const canvas=C.el('div','jd-canvas');if(p.autoLayout!==false){canvas.classList.add('flow-canvas');for(const b of p.blocks||[])canvas.append(C.flowNode(b))}else{canvas.style.aspectRatio='100 / '+C.clamp(p.height||75,30,2200);for(const b of p.blocks||[])canvas.append(C.blockNode(b))}
 const k=C.homeKind(p);if(k!=='space'&&C.homeReady({...p,visible:true})&&!(k==='image'&&p.blocks?.some(b=>b.type==='image'&&b.src===p.cover.src))){const n=C.homeNode(p);n.classList.add('detail-home-media');target.append(n)}if(p.blocks?.length)target.append(canvas)}
 function open(p,index){dialog.querySelector('#dialogNum').textContent=index>=0?String(index+1).padStart(2,'0')+' / Selected work':'Anteprima progetto non visibile in home';fillDetail(detail,p);if(!dialog.open)dialog.showModal()}
-function showPage(p){const page=document.querySelector('#creative-project-page'),work=document.querySelector('#work'),about=document.querySelector('#about');if(!page||!work)throw Error('Pagina progetto non disponibile.');if(dialog.open)dialog.close();work.hidden=true;if(about)about.hidden=true;page.hidden=false;page.replaceChildren();
+function showPage(p){const page=document.querySelector('#creative-project-page'),work=document.querySelector('#work'),about=document.querySelector('#about');if(!page||!work)throw Error('Pagina progetto non disponibile.');if(dialog.open)dialog.close();work.hidden=true;if(about)about.hidden=true;page.hidden=false;page.replaceChildren();for(const a of document.querySelectorAll('.editorial-nav a'))a.onclick=()=>{page.hidden=true;work.hidden=false;if(about)about.hidden=false};
 const nav=C.el('div','creative-project-nav');const back=C.el('button','','← Tutti i progetti');back.type='button';back.onclick=()=>{page.hidden=true;work.hidden=false;if(about)about.hidden=false;window.scrollTo(0,0)};nav.append(back,C.el('span','',C.homeReady(p)?'Anteprima progetto':'Anteprima progetto · non visibile nella galleria'));page.append(nav);
 const content=C.el('div','creative-detail');fillDetail(content,p);page.append(content);window.scrollTo(0,0)}
 const frag=document.createDocumentFragment();
@@ -45,12 +45,29 @@ function card(p){
  }
  return a;
 }
+const design=C.design(content);
+document.body.classList?.toggle('editorial-design',design.enabled);
+if(design.enabled){
+ gallery.classList.add('editorial-gallery');
+ gallery.setAttribute('data-spacing',design.spacing);
+ document.body.setAttribute('data-editorial-frame',design.frame);
+ for(const row of C.editorialRows(visible)){
+  const wrap=C.el('div','editorial-row');
+  for(const entry of row){const a=card(entry.p);a.style.setProperty('--editorial-span',entry.width*2);a.style.setProperty('--editorial-start',Math.round((entry.start-1)*2)+1);a.style.setProperty('--editorial-gap',entry.gap+'px');wrap.append(a)}
+  frag.append(wrap);
+ }
+}else{
 let legacy=[],mixed=[];function flushLegacy(){if(!legacy.length)return;for(const row of C.rows(legacy)){const wrap=C.el('div','project-row'+(row.length===1?' project-row-single':''));for(const p of row){const a=card(p);a.classList.add('project');wrap.append(a)}frag.append(wrap)}legacy=[]}
 function flushMixed(){if(!mixed.length)return;const grid=C.el('div','home-mixed-grid');for(const p of mixed)grid.append(card(p));frag.append(grid);mixed=[]}
 for(const p of visible){if(p.home){flushLegacy();mixed.push(p)}else{flushMixed();legacy.push(p)}}flushLegacy();flushMixed();
+}
 if(!visible.length)frag.append(C.el('p','',preview?'Nessun progetto visibile in home. In Studio attiva Visibile e assegna una copertina.':'Nessun progetto pubblicato.'));
 const old=dialog.querySelector('.dialog-grid')||dialog.querySelector('.creative-detail');if(old)old.replaceWith(detail);else dialog.append(detail);
 gallery.replaceChildren(frag);
+if(design.enabled&&design.motion&&typeof IntersectionObserver==='function'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+ const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){e.target.classList.add('editorial-enter');observer.unobserve(e.target)}},{threshold:.08});
+ gallery.querySelectorAll('.home-item').forEach(n=>observer.observe(n));
+}
 const count=document.querySelector('.section-line span:last-child');if(count)count.textContent=visible.length?'01 — '+String(visible.length).padStart(2,'0'):'00';
 if(requested){const p=content.projects.find(p=>p.id===requested);if(p)showPage(p);else throw Error('Progetto non trovato nella bozza salvata.')}
 }

@@ -177,3 +177,31 @@ test('permanent QA archive reuses old 0.6.2 draft and media across new deploys, 
  assert.equal((await (await call(newer,'public',{ctx:prod})).json()).content,null);assert.equal((await call(newer,src.split('op=')[1],{ctx:prod,cookie:prodCookie})).status,404);
  const branch={deploy:{context:'branch-deploy',id:'private-branch-test',published:false}},branchCookie=await login(newer,branch);assert.equal((await (await call(newer,'draft',{ctx:branch,cookie:branchCookie})).json()).content,null);
 });
+
+test('editorial layout is opt-in, respects order, widths, centered and right-aligned rows',()=>{
+ const d=C.seed();assert.equal(C.design(d).enabled,false);assert.equal(C.editorialValid(d),true);const original=structuredClone(d);
+ d.editorialDesign={enabled:true,spacing:'airy',frame:'wide',motion:true};
+ d.projects[0].editorial={width:4,placement:'auto',gap:0};
+ d.projects[1].editorial={width:2,placement:'auto',gap:0};
+ d.projects[2].editorial={width:2,placement:'auto',gap:0};
+ d.projects[3].editorial={width:1,placement:'center',gap:24};
+ d.projects[4].editorial={width:3,placement:'right',gap:64};
+ d.projects[5].visible=false;
+ const rows=C.editorialRows(d.projects);
+ assert.deepEqual(rows.map(row=>row.map(e=>e.p.id)),[['01'],['02','03'],['04'],['05']]);
+ assert.equal(rows[2][0].start,2.5);assert.equal(rows[3][0].start,2);assert.equal(rows[3][0].gap,64);
+ assert.equal(C.editorialValid(d),true);
+ d.editorialDesign.enabled=false;assert.equal(C.design(d).enabled,false);assert.equal(d.projects[0].cover.src,original.projects[0].cover.src);
+ d.projects[0].editorial.width=8;assert.equal(C.editorialValid(d),false);
+});
+test('editorial settings persist on server and publish, rejecting invalid values',async()=>{
+ const ctx={deploy:{context:'deploy-preview',id:'editorial-test',published:false}},h=handler(),cookie=await login(h,ctx),doc=C.seed();
+ doc.editorialDesign={enabled:true,spacing:'airy',frame:'wide',motion:true};doc.projects[0].editorial={width:3,placement:'center',gap:64};
+ assert.equal((await call(h,'draft',{ctx,cookie,value:doc})).status,200);
+ assert.deepEqual((await (await call(h,'draft',{ctx,cookie})).json()).content,doc);
+ assert.equal((await call(h,'publish',{ctx,cookie,value:doc})).status,200);
+ assert.deepEqual((await (await call(h,'public',{ctx})).json()).content,doc);
+ for(const invalid of [{...doc,editorialDesign:{...doc.editorialDesign,frame:'invalid'}},{...doc,projects:doc.projects.map((p,i)=>i===0?{...p,editorial:{...p.editorial,gap:20000}}:p)}]){
+  assert.equal((await call(h,'draft',{ctx,cookie,value:invalid})).status,400)
+ }
+});
