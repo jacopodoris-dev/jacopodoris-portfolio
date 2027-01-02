@@ -34,3 +34,9 @@ button[aria-pressed="true"]{background:#e2eee4;color:#205b35;border-color:#76a08
 .editorial-mini img{max-height:100px;width:100%;object-fit:contain;display:block}
 .mini-name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px}
 .mini-symbol{display:grid;place-items:center;min-height:32px;font-size:18px}
+
+.jd-language{display:inline-flex;align-items:center;gap:3px}
+.jd-language button{border:1px solid transparent;background:transparent;color:inherit;padding:5px 8px;min-width:32px;font-size:12px;cursor:pointer}
+.jd-language button.active{border-color:currentColor;font-weight:600}
+.jd-language button:focus-visible{outline:2px solid #315d49;outline-offset:2px}
+.translations{margin-top:12px}

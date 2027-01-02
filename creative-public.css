@@ -77,3 +77,9 @@
 .editorial-design .editorial-nav{display:flex!important;gap:22px;align-items:center;font-size:12px}
 .editorial-design .editorial-nav a{text-decoration:none}
 .editorial-design .editorial-nav a:hover{text-decoration:underline;text-underline-offset:4px}
+
+.jd-language{display:inline-flex;align-items:center;gap:5px;margin-left:auto}
+.jd-language button{border:0;background:transparent;color:inherit;padding:3px 4px;cursor:pointer;font:500 11px/1.5 Arial,sans-serif}
+.jd-language button.active{border-bottom:1px solid currentColor;font-weight:600}
+.editorial-design .editorial-nav{margin-left:auto}
+.editorial-design .jd-language{margin-left:18px}

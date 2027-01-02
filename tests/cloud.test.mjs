@@ -205,3 +205,73 @@ test('editorial settings persist on server and publish, rejecting invalid values
   assert.equal((await call(h,'draft',{ctx,cookie,value:invalid})).status,400)
  }
 });
+
+test('international interface preference, static and dynamic messages',()=>{
+ const I=require('../creative-i18n.js');
+ assert.equal(I.choose(null,null),'en');assert.equal(I.choose(null,null,'it'),'it');
+ assert.equal(I.choose('it','en'),'it');assert.equal(I.choose('bad','en'),'en');
+ assert.equal(I.translate('Salva bozza','en'),'Save draft');
+ assert.equal(I.translate('Salva bozza','it'),'Salva bozza');
+ assert.equal(I.translate('8 elementi visibili · 10 in bozza','en'),'8 visible items · 10 in draft');
+ assert.equal(I.translate('Errore: Credenziali non valide.','en'),'Error: Invalid credentials.');
+ assert.equal(I.translate('NON SALVATO · Bozza troppo grande. · riprova con Salva bozza','en'),'NOT SAVED · Draft too large. · try again using Save draft');
+ assert.equal(I.translate('Unrecognized original title','en'),'Unrecognized original title');
+});
+test('localized metadata preserves old archive and falls back to original without modifying it',()=>{
+ const doc=C.seed(),p=doc.projects[0];p.description='Original description';
+ const baseline=structuredClone(doc);assert.ok(C.localizationValid(doc));
+ const old=C.localizedProject(p,'en');assert.deepEqual(old,p);
+ p.localized={it:{title:'Forma e spazio',description:'Descrizione italiana'},en:{title:'Space & Form',description:''}};
+ assert.equal(C.localizedProject(p,'en').title,'Space & Form');
+ assert.equal(C.localizedProject(p,'en').description,'Original description');
+ assert.equal(C.localizedProject(p,'it').description,'Descrizione italiana');
+ assert.equal(p.title,baseline.projects[0].title);
+ assert.equal(p.cover.src,baseline.projects[0].cover.src);
+ assert.ok(C.localizationValid(doc));
+ p.localized.en.title='x'.repeat(251);assert.equal(C.localizationValid(doc),false);
+ p.localized.en.title='Good';p.localized.fr={title:'French'};assert.equal(C.localizationValid(doc),false);
+});
+test('localized descriptions are private for independent homepage items and validated server-side',async()=>{
+ const ctx={deploy:{context:'deploy-preview',id:'international-test',published:false}},h=handler(),cookie=await login(h,ctx),doc=C.seed();
+ doc.projects[0].localized={it:{title:'Forma e spazio',description:'IT pubblico'},en:{title:'Form and space',description:'EN public'}};
+ const p=W.createHome('standalone-localized','image','Original name');p.cover.src='assets/img/1.jpg';
+ p.localized={it:{title:'Foto',description:'PRIVATE IT'},en:{title:'Photo',description:'PRIVATE EN'}};
+ doc.projects.push(p);
+ assert.equal((await call(h,'draft',{ctx,cookie,value:doc})).status,200);
+ assert.deepEqual((await (await call(h,'draft',{ctx,cookie})).json()).content,doc);
+ assert.equal((await call(h,'publish',{ctx,cookie,value:doc})).status,200);
+ const pub=(await (await call(h,'public',{ctx})).json()).content;
+ assert.equal(pub.projects[0].localized.en.description,'EN public');assert.deepEqual(pub.projects.at(-1).localized,{it:{title:'Foto'},en:{title:'Photo'}});
+ assert.ok(!JSON.stringify(pub).includes('PRIVATE EN'));assert.ok(!JSON.stringify(pub).includes('PRIVATE IT'));
+ assert.equal((await (await call(h,'public',{ctx:prod})).json()).content,null);
+ p.localized.en.description='x'.repeat(20001);assert.equal((await call(h,'draft',{ctx,cookie,value:doc})).status,400);
+ p.localized.en.description='valid';p.localized.en.extra='not accepted';assert.equal((await call(h,'draft',{ctx,cookie,value:doc})).status,400);
+});
+
+test('English and Italian public markup use localized titles and only actionable links',async()=>{
+ const vm=await import('node:vm');
+ class N{
+  constructor(tag){this.tagName=tag;this.children=[];this.className='';this.attributes={};this.style={setProperty(){}};this.classList={add:(s)=>{this.className+=' '+s},toggle(){}}}
+  append(...nodes){for(const node of nodes)this.children.push(...(node.tagName==='fragment'?node.children:[node]))}
+  replaceChildren(...nodes){this.children=[];this.append(...nodes)}
+  setAttribute(a,v){this.attributes[a]=v}
+  addEventListener(){}
+  querySelector(){return null}
+ }
+ const gallery=new N('gallery'),dialog=new N('dialog'),document={body:{dataset:{}},createElement:t=>new N(t),createDocumentFragment:()=>new N('fragment'),querySelector:s=>s==='.projects'?gallery:s==='#projectDialog'?dialog:null};
+ const ctx={document,location:{search:'?layout=edit'},URL,URLSearchParams,console};const I=require('../creative-i18n.js');ctx.JDI={lang:'en',t:s=>I.translate(s,ctx.JDI.lang)};ctx.window=ctx;vm.createContext(ctx);
+ vm.runInContext(await readFile(new URL('../creative-model.js',import.meta.url),'utf8'),ctx);
+ vm.runInContext(await readFile(new URL('../creative-public.js',import.meta.url),'utf8'),ctx);
+ const image=W.createHome('one','image','Nome immagine');image.cover.src='assets/img/1.jpg';
+ const rich=structuredClone(image);rich.id='two';rich.title='Nome progetto';rich.home.opens=true;rich.description='Dettagli';
+ const video=W.createHome('three','video','Nome video');video.home.opens=true;video.home.src='/.netlify/functions/jd-studio?op=media&id='+'b'.repeat(64)+'.mp4';video.description='Dettagli';
+ const link=W.createHome('four','link','Nome link');link.home.opens=true;link.home.url='https://example.invalid/';link.description='Dettagli';
+ image.localized={en:{title:'Independent image'},it:{title:'Immagine autonoma'}};rich.localized={en:{title:'Selected work',description:'Project details'},it:{title:'Lavoro selezionato'}};ctx.JDRenderCreative({projects:[image,rich,video,link]});
+ const nodes=(n)=>[n,...n.children.flatMap(nodes)],has=(n,cls)=>nodes(n).filter(x=>x.className.split(' ').includes(cls));
+ const cards=has(gallery,'home-item');assert.equal(cards.length,4);
+ assert.equal(has(cards[0],'project-label-name')[0].textContent,'Independent image');
+ assert.equal(has(cards[0],'project-label-action').length,0);assert.equal(nodes(cards[0]).filter(n=>n.tagName==='a'||n.tagName==='button').length,0);
+ assert.equal(has(cards[1],'project-label-name')[0].textContent,'Selected work');assert.equal(has(cards[1],'project-label-action')[0].textContent,'Open project ↗');assert.equal(has(cards[1],'home-project-trigger').length,1);
+ assert.deepEqual(cards[2].children.map(n=>n.tagName),['video','button']);assert.deepEqual(cards[3].children.map(n=>n.tagName),['a','button']);
+ ctx.JDI.lang='it';ctx.JDRenderCreative({projects:[image,rich,video,link]});assert.equal(has(gallery,'project-label-name')[0].textContent,'Immagine autonoma');assert.equal(has(gallery,'project-label-action')[0].textContent,'Apri progetto ↗');
+});

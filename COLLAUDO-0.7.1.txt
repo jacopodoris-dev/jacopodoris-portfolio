@@ -1,0 +1,13 @@
+JD / Creative Studio – 0.7.1 / International Edition
+Aggiornamento cumulativo, include la 0.7.0. Caricare solo nel ramo di
+collaudo jacopodoris-dev-patch-1, non nel ramo main.
+Prima: esportare un backup JSON e conservarlo in privato.
+Le nuove preferenze IT/EN sono locali al browser. Studio parte in italiano;
+il portfolio visitatore parte in inglese. Entrambi possono cambiare lingua.
+Titoli e descrizioni tradotti sono facoltativi; il testo originale è conservato.
+Testi delle gallerie, categorie e immagini non sono tradotti automaticamente.
+Controlli da fare sul deploy: accesso, cambio lingua con bozza esistente,
+compilazione titoli e descrizioni IT/EN, anteprime nelle due lingue, salvataggio,
+chiusura e nuovo accesso, guida, pubblicazione di prova e vista su smartphone.
+Non pubblicare il sito ufficiale. Nessuna modifica all'archivio stabile.
+Test Node e build locale eseguiti. Verifica visiva live da completare.
