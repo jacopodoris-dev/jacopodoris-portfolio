@@ -23,11 +23,53 @@ function srcFor(src){return src||''}
 async function hydrate(){}
 function show(){setupWriter(); $('login').hidden=true;$('editor').hidden=false;$('logout').hidden=false;$('publish').disabled=local;$('history').hidden=true;$('mode').textContent=t(local?'PROVA LOCALE · I contenuti restano in questo browser. Pubblicazione disattivata.':'AREA RISERVATA · Bozza privata; il portfolio cambia solo con Pubblica.');render()}
 async function cloudStart(){const r=await api('draft');local=false;setData(r.content||C.seed());show();status(r.content?'Bozza online recuperata.':'Area riservata pronta · nessuna bozza salvata.');}
-$('login-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);$('login-status').textContent=t('Accesso in corso…');try{await api('login',{email:f.get('email'),password:f.get('password')});await cloudStart();e.target.reset()}catch(e){$('login-status').textContent=t(e.message)}};
-$('demo').onclick=async()=>{try{local=true;const saved=await localGet();setData(saved||C.seed());show();status(saved?'Bozza salvata recuperata da questo browser.':'Prova locale pronta.')}catch(e){$('login-status').textContent=t(e.message)}};
-$('logout').onclick=async()=>{if(busy)return;try{if(pending||writer?.dirty())await save()}catch(e){fail(e);return}if(!local)await api('logout',{});location.reload()};
+const ID=window.JDIdentity;let sessionInfo={},authKind='legacy',tokenAction=null,tokenValue=null,loginBusy=false;
+const loginStatus=s=>{$('login-status').textContent=t(s)};
+function setLoginView(view){for(const [id,visible] of [['login-form',view==='login'],['recovery-form',view==='recovery'],['new-password-form',view==='reset'],['auth-choices',view==='login'&&sessionInfo.identityAvailable&&sessionInfo.legacyAvailable],['forgot',view==='login'&&sessionInfo.identityAvailable]])$(id).hidden=!visible}
+function chooseLogin(kind){authKind=kind;$('personal-login').setAttribute('aria-pressed',String(kind==='identity'));$('legacy-login').setAttribute('aria-pressed',String(kind==='legacy'));setLoginView('login');loginStatus('')}
+$('personal-login').onclick=()=>chooseLogin('identity');$('legacy-login').onclick=()=>chooseLogin('legacy');
+$('show-password').onclick=()=>{const p=$('login-form').elements.password;p.type=p.type==='password'?'text':'password';$('show-password').textContent=t(p.type==='password'?'Mostra password':'Nascondi password')};
+$('forgot').onclick=()=>{if(loginBusy)return;$('recovery-form').elements.email.value=$('login-form').elements.email.value;setLoginView('recovery');loginStatus('')};
+$('return-login').onclick=()=>chooseLogin('identity');
+function cleanHash(){if(location.hash)history.replaceState(history.state,'',location.pathname+location.search)}
+$('cancel-reset').onclick=()=>{tokenAction=null;tokenValue=null;cleanHash();chooseLogin(sessionInfo.identityAvailable?'identity':'legacy')};
+function validPassword(form){const p=form.elements.password.value;if(p.length<16||p.length>128||p!==form.elements.confirmation.value)throw Error('Le password non coincidono o sono troppo corte.');return p}
+async function authSession(){sessionInfo=await api('session');$('account').hidden=sessionInfo.authMethod!=='identity';if(sessionInfo.authMethod==='identity')$('account-email').textContent=sessionInfo.user?.email||'';return sessionInfo}
+async function startIdentity(){const sess=await authSession();if(!sess.authenticated||sess.authMethod!=='identity'){await ID.logout().catch(()=>{});throw Error('Account non autorizzato per questo portfolio.')}await cloudStart()}
+$('login-form').onsubmit=async e=>{e.preventDefault();if(loginBusy)return;loginBusy=true;const f=new FormData(e.target);loginStatus('Accesso in corso…');try{
+ if(authKind==='identity'){if(!ID||!sessionInfo.identityAvailable)throw Error('Accesso personale non disponibile in questo ambiente.');await ID.login(String(f.get('email')),String(f.get('password')));await api('logout',{});await startIdentity()}
+ else{await api('login',{email:f.get('email'),password:f.get('password')});await authSession();await cloudStart()}
+ e.target.reset();$('show-password').textContent=t('Mostra password');$('login-form').elements.password.type='password';
+}catch(e){loginStatus(authKind==='identity'?'Accesso non riuscito. Controlla le credenziali.':e.message)}finally{loginBusy=false}};
+$('recovery-form').onsubmit=async e=>{e.preventDefault();if(loginBusy)return;loginBusy=true;loginStatus('Invio in corso…');try{await ID.requestPasswordRecovery(e.target.elements.email.value);loginStatus('Se l’account esiste, riceverai un’e-mail di recupero.');e.target.reset()}catch(e){loginStatus(e?.status===404?'Se l’account esiste, riceverai un’e-mail di recupero.':'Invio non riuscito. Riprova tra poco.')}finally{loginBusy=false}};
+$('new-password-form').onsubmit=async e=>{e.preventDefault();if(loginBusy||!tokenAction)return;let p;try{p=validPassword(e.target)}catch(err){loginStatus(err.message);return}loginBusy=true;loginStatus('Aggiornamento in corso…');try{
+ const redeemed=tokenAction==='invite'?await ID.acceptInvite(tokenValue,p):await ID.recoverPassword(tokenValue,p);
+ tokenAction=null;tokenValue=null;cleanHash();e.target.reset();
+ // Establish the regular browser session/cookies with the updated credentials.
+ if(!redeemed?.email){chooseLogin('identity');loginStatus('Password aggiornata.');return}
+ await ID.login(redeemed.email,p);await api('logout',{});await startIdentity()
+}catch(e){loginStatus('Link non valido o scaduto. Richiedi un nuovo link.')}finally{loginBusy=false}};
+$('account').onclick=()=>{$('account-status').textContent='';$('account-dialog').showModal()};
+$('close-account').onclick=()=>{$('account-dialog').close();$('account-form').reset()};
+$('account-form').onsubmit=async e=>{e.preventDefault();const out=$('account-status');if(loginBusy)return;let p;try{p=validPassword(e.target)}catch(err){out.textContent=t(err.message);return}loginBusy=true;out.textContent=t('Aggiornamento in corso…');try{await ID.updateUser({password:p});e.target.reset();out.textContent=t('Password aggiornata.')}catch{out.textContent=t('Operazione non riuscita. Riprova.')}finally{loginBusy=false}};
+$('demo').onclick=async()=>{try{local=true;const saved=await localGet();setData(saved||C.seed());show();status(saved?'Bozza salvata recuperata da questo browser.':'Prova locale pronta.')}catch(e){loginStatus(e.message)}};
+$('logout').onclick=async()=>{if(busy)return;try{if(pending||writer?.dirty())await save();if(!local){if(sessionInfo.authMethod==='identity')await ID.logout();await api('logout',{})}location.reload()}catch(e){fail(Error('Disconnessione non riuscita. Riprova.'))}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!local&&!$('editor').hidden)hydrate().then(render).catch(fail)});
-api('session').then(async r=>{if(r.authenticated)await cloudStart();else if(!r.configured)$('login-status').textContent=t('Archivio online non ancora configurato.')}).catch(e=>{$('login-status').textContent=t(e.message)});
+async function initAuth(){try{
+ await authSession();if(!sessionInfo.configured){loginStatus('Archivio online non ancora configurato.');return}
+ chooseLogin(sessionInfo.legacyAvailable?'legacy':'identity');
+ const h=new URLSearchParams(location.hash.slice(1));
+ if(h.has('invite_token')||h.has('recovery_token')){
+  if(!sessionInfo.identityAvailable||!ID){loginStatus('Accesso personale non disponibile in questo ambiente.');return}
+  tokenAction=h.has('invite_token')?'invite':'recovery';tokenValue=h.get(tokenAction+'_token');
+  // Do not exchange a recovery token for a session until the new password is provided.
+  cleanHash();$('new-password-heading').textContent=t(tokenAction==='invite'?'Attiva il tuo account':'Scegli una nuova password');setLoginView('reset');return
+ }
+ if(ID&&sessionInfo.identityAvailable&&h.has('confirmation_token')){await ID.handleAuthCallback();await startIdentity();return}
+ if(sessionInfo.authenticated){if(sessionInfo.authMethod==='identity')await ID?.getUser();await cloudStart()}
+ }catch(e){loginStatus('Accesso non riuscito. Controlla le credenziali.')}
+}
+initAuth();
 function field(label,value,fn,opts={}){const L=E('label','',label);let input;if(opts.values){input=E('select');for(const [v,t] of opts.values)input.append(opts.rawValues&&v?new Option(t,v):O(t,v));input.value=value??''}else{input=E(opts.area?'textarea':'input');if(!opts.area)input.type=opts.type||'text';if(opts.type==='checkbox'){input.checked=!!value;L.className='check'}else input.value=value??'';for(const k of ['min','max','step'])if(opts[k]!=null)input[k]=opts[k]}if(!opts.values&&(!opts.type||opts.type==='text'||opts.area)){let started=false;input.onfocus=()=>{started=false};input.oninput=()=>{if(!started){savepoint();started=true;$('undo').disabled=false;$('redo').disabled=true}fn(input.value);markDirty()};input.onblur=()=>{started=false};}else input.onchange=()=>change(()=>fn(opts.type==='checkbox'?input.checked:opts.type==='number'?Number(input.value):input.value));L.append(input);return L}
 const button=(txt,fn)=>{const e=E('button','',txt);e.onclick=fn;return e};
 
@@ -159,5 +201,5 @@ $('inline-preview').addEventListener('close',()=>{$('preview-frame').src='about:
 $('preview').onclick=()=>preview(false);$('preview-project').onclick=()=>preview(true);
 $('published-link').onclick=()=>window.open('index.html','_blank','noopener');$('publish').onclick=async()=>{if(local||busy)return;if(!ask('Pubblicare questa versione sul portfolio visibile a tutti?'))return;busy=true;$('publish').disabled=true;try{await save();await api('publish',clone(data));status('Portfolio pubblicato online.');$('published-link').hidden=false}catch(e){fail(e)}finally{busy=false;$('publish').disabled=false}};
 I.beforeChange=()=>{if(busy){status('Attendi il completamento del caricamento.');return false}return true};
-I.onChange=()=>{if(!$('editor').hidden){const msg=lastStatus;render();$('mode').textContent=t(local?'PROVA LOCALE · I contenuti restano in questo browser. Pubblicazione disattivata.':'AREA RISERVATA · Bozza privata; il portfolio cambia solo con Pubblica.');if(msg)status(msg)}};
+I.onChange=()=>{if(tokenAction)$('new-password-heading').textContent=t(tokenAction==='invite'?'Attiva il tuo account':'Scegli una nuova password');$('show-password').textContent=t($('login-form').elements.password.type==='password'?'Mostra password':'Nascondi password');if(!$('editor').hidden){const msg=lastStatus;render();$('mode').textContent=t(local?'PROVA LOCALE · I contenuti restano in questo browser. Pubblicazione disattivata.':'AREA RISERVATA · Bozza privata; il portfolio cambia solo con Pubblica.');if(msg)status(msg)}};
 })();

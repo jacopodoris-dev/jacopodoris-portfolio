@@ -40,3 +40,18 @@ button[aria-pressed="true"]{background:#e2eee4;color:#205b35;border-color:#76a08
 .jd-language button.active{border-color:currentColor;font-weight:600}
 .jd-language button:focus-visible{outline:2px solid #315d49;outline-offset:2px}
 .translations{margin-top:12px}
+
+/* Private Workspace */
+.login{max-width:470px;margin:6vh auto;padding:32px;gap:16px;border:1px solid var(--line);background:#F8F3ED}
+.login h1{font-size:clamp(34px,6vw,46px);letter-spacing:-.055em}
+.login-kicker{font-size:11px;letter-spacing:.13em;color:var(--muted)}
+.auth-choices{display:flex;gap:0;flex-wrap:wrap}
+.auth-choices button{flex:1}
+.auth-choices button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.auth-link{border:0;text-decoration:underline;text-underline-offset:3px;justify-self:start;padding:4px 0}
+#login-status:not(:empty),#account-status:not(:empty){padding:10px 12px;border-left:2px solid var(--ink);background:#eee7de;white-space:pre-wrap}
+.account-dialog{border:1px solid var(--line);background:var(--bg);color:var(--ink);width:min(450px,94vw);padding:24px}
+.account-dialog::backdrop{background:#20252399}
+.account-dialog form{display:grid;gap:14px;margin:20px 0}
+.account-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+@media(max-width:520px){.login{margin:24px 12px;padding:24px}}

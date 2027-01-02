@@ -1,0 +1,25 @@
+JD / Creative Studio – 0.8.0 Private Workspace (collaudo)
+Aggiornamento cumulativo 0.7.2 + area riservata.
+1. Prima di caricare, esportare copia JSON e conservarla in privato.
+2. Estrarre lo ZIP e caricare i file nel ramo jacopodoris-dev-patch-1.
+   MAI su main, MAI usare Publish deploy.
+3. Netlify Identity: abilitato, Invite only, Email confirmation Required.
+   Non inviare ancora inviti reali. Confermare che JD_STUDIO_EMAIL nel
+   contesto Deploy Previews sia l'indirizzo autorizzato di Jacopo.
+4. Attendere il deploy e provare il vecchio accesso (rimane operativo).
+   Nel collaudo sono disponibili Account personale e Accesso precedente.
+5. Le e-mail di Identity possono puntare all'indirizzo principale del progetto.
+   Prima di inviare inviti e consegnare a Jacopo verificare la destinazione:
+   il sito ufficiale rimane in costruzione e il suo callback non è aggiornato.
+   Il nuovo index del solo ramo di prova inoltra i token alla pagina Studio.
+6. Dopo un collaudo reale di invito, accesso, cambio password e recupero,
+   impostare JD_STUDIO_AUTH_MODE=identity SOLO nel contesto autorizzato
+   e ridistribuire. Il vecchio accesso non funzionerà più in tale contesto.
+   Finché non si completa questa operazione non considerare conclusa
+   la migrazione della sicurezza. Nessun segreto va nel repository.
+7. La configurazione predefinita conserva l'archivio QA e l'accesso
+   precedente; produzione separata. Il nuovo profilo mostra l'e-mail
+   autorizzata, non permette di cambiare l'indirizzo di accesso.
+   Cronologia online delle versioni non ancora implementata.
+Test locali: 24 superati, build Node 24 completata. Il servizio Identity
+effettivo e la consegna e-mail richiedono un deploy Netlify; non collaudati.

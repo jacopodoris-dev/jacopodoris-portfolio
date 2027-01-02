@@ -273,5 +273,65 @@ test('English and Italian public markup use localized titles and only actionable
  assert.equal(has(cards[0],'project-label-action').length,0);assert.equal(nodes(cards[0]).filter(n=>n.tagName==='a'||n.tagName==='button').length,0);
  assert.equal(has(cards[1],'project-label-name')[0].textContent,'Selected work');assert.equal(has(cards[1],'project-label-action')[0].textContent,'Open project ↗');assert.equal(has(cards[1],'home-project-trigger').length,1);
  assert.deepEqual(cards[2].children.map(n=>n.tagName),['video','button']);assert.deepEqual(cards[3].children.map(n=>n.tagName),['a','button']);
- ctx.JDI.lang='it';ctx.JDRenderCreative({projects:[image,rich,video,link]});assert.equal(has(gallery,'project-label-name')[0].textContent,'Immagine autonoma');assert.equal(has(gallery,'project-label-action')[0].textContent,'Apri progetto ↗');
+ const media=nodes(cards[0]).find(n=>n.tagName==='img'),player=nodes(cards[2]).find(n=>n.tagName==='video');assert.ok(media);assert.ok(player);
+ ctx.JDI.lang='it';ctx.JDI.onChange();assert.equal(has(gallery,'home-item')[0],cards[0]);assert.equal(nodes(cards[0]).find(n=>n.tagName==='img'),media);assert.equal(nodes(cards[2]).find(n=>n.tagName==='video'),player);assert.equal(has(gallery,'project-label-name')[0].textContent,'Immagine autonoma');assert.equal(has(gallery,'project-label-action')[0].textContent,'Apri progetto ↗');
+});
+
+test('language switch changes URL and preference without navigation',async()=>{
+ const vm=await import('node:vm');let changed=0,stored,historyUrl;
+ const document={body:{dataset:{jdScope:'public'}},documentElement:{},createTreeWalker:()=>({nextNode:()=>false}),querySelectorAll:()=>[]};
+ const location={href:'https://test.invalid/?lang=en',search:'?lang=en'};
+ const ctx={document,location,URL,URLSearchParams,NodeFilter:{SHOW_TEXT:4},localStorage:{getItem:()=>null,setItem:(k,v)=>{stored=v}},history:{replaceState:(state,title,url)=>{historyUrl=url}}};ctx.window=ctx;vm.createContext(ctx);
+ vm.runInContext(await readFile(new URL('../creative-i18n.js',import.meta.url),'utf8'),ctx);
+ ctx.JDI.onChange=()=>changed++;ctx.JDI.select('it');
+ assert.equal(ctx.JDI.lang,'it');assert.equal(document.documentElement.lang,'it');assert.equal(stored,'it');assert.equal(changed,1);assert.equal(historyUrl,'https://test.invalid/?lang=it');assert.equal(location.href,'https://test.invalid/?lang=en');
+ ctx.JDI.select('it');assert.equal(changed,1);
+});
+test('original placeholder gallery and count cannot paint while waiting for archive',async()=>{
+ for(const page of ['index.html','creative-preview.html']){
+ const html=await readFile(new URL('../'+page,import.meta.url),'utf8');
+ assert.match(html, /<style>\[data-jd-loading\]\{visibility:hidden!important\}<\/style>/);
+ assert.match(html, /<div class="projects" data-jd-loading aria-busy="true"/);
+ assert.match(html, /<span data-jd-loading>01 — 06<\/span>/);
+ }
+});
+
+test('personal account allowlist: verified Identity user only, transition keeps the existing preview draft',async()=>{
+ const ctx={deploy:{context:'deploy-preview',id:'identity-test',published:false}};
+ const archive='identity-qa-archive',sessionCookie='nf_jwt=opaque-test-cookie';
+ const hOld=makeHandler({env:k=>config[k],storeFor,secure:false,previewArchive:archive});
+ const oldCookie=await login(hOld,ctx),doc=C.seed();doc.projects[0].title='Existing QA draft';
+ assert.equal((await call(hOld,'draft',{ctx,cookie:oldCookie,value:doc})).status,200);
+ let user={id:'verified-user',email:config.JD_STUDIO_EMAIL,name:'Jacopo'},checks=0;
+ const h=makeHandler({env:k=>config[k],storeFor,secure:false,previewArchive:archive,verifyIdentity:async()=>{checks++;return user}});
+ const anon=await (await call(h,'session',{ctx})).json();
+ assert.equal(anon.authenticated,false);assert.equal(anon.legacyAvailable,true);assert.equal(anon.identityAvailable,true);assert.equal(anon.user,undefined);
+ assert.equal((await call(h,'draft',{ctx,cookie:oldCookie})).status,200);
+ const sess=await (await call(h,'session',{ctx,cookie:sessionCookie})).json();
+ assert.equal(sess.authMethod,'identity');assert.equal(sess.user.email,config.JD_STUDIO_EMAIL);
+ assert.deepEqual((await (await call(h,'draft',{ctx,cookie:sessionCookie})).json()).content,doc);
+ assert.equal((await call(h,'draft',{ctx,cookie:sessionCookie,value:doc,originHeader:'https://other.invalid'})).status,403);
+ user={id:'another-user',email:'other@example.invalid'};
+ assert.equal((await call(h,'draft',{ctx,cookie:sessionCookie})).status,401);
+ user=null;assert.equal((await call(h,'draft',{ctx,cookie:sessionCookie})).status,401);
+ user={id:'verified-user',email:config.JD_STUDIO_EMAIL};
+ const before=checks;await call(h,'public',{ctx,cookie:sessionCookie});assert.equal(checks,before);
+ assert.equal((await call(h,'draft',{ctx:prod,cookie:sessionCookie})).status,401);
+ assert.equal((await (await call(h,'public',{ctx:prod})).json()).content,null);
+});
+test('Identity-only mode rejects the old password and cookies, preserving the existing archive',async()=>{
+ const ctx={deploy:{context:'deploy-preview',id:'identity-only-test',published:false}};
+ const old=handler(),cookie=await login(old,ctx),doc=C.seed();
+ assert.equal((await call(old,'draft',{ctx,cookie,value:doc})).status,200);
+ const h=makeHandler({env:k=>k==='JD_STUDIO_AUTH_MODE'?'identity':k==='JD_STUDIO_PASSWORD'?undefined:config[k],storeFor,secure:false,verifyIdentity:async()=>({id:'valid',email:config.JD_STUDIO_EMAIL})});
+ assert.equal((await call(h,'login',{ctx,value:{email:config.JD_STUDIO_EMAIL,password:config.JD_STUDIO_PASSWORD}})).status,403);
+ assert.equal((await call(h,'draft',{ctx,cookie})).status,401);
+ assert.deepEqual((await (await call(h,'draft',{ctx,cookie:'nf_jwt=test'})).json()).content,doc);
+});
+test('Identity callback redirects only to the same-origin workspace, ignores normal navigation',async()=>{
+ const vm=await import('node:vm');const js=await readFile(new URL('../identity-redirect.js',import.meta.url),'utf8');
+ for(const hash of ['#invite_token=test-token','#recovery_token=test-token','#work']){
+  let target=null;vm.runInNewContext(js,{URL,URLSearchParams,location:{href:'https://preview.example.invalid/'+hash,hash,replace:u=>target=u}});
+  assert.equal(target,hash==='#work'?null:'https://preview.example.invalid/creative-studio.html'+hash);
+ }
 });

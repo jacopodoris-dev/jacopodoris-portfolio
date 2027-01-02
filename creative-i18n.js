@@ -1,5 +1,35 @@
 (function(root){'use strict';
 const dictionary={
+ "Il mio account": "My account",
+ "Account personale": "Personal account",
+ "Accesso precedente": "Previous access",
+ "Mostra password": "Show password",
+ "Nascondi password": "Hide password",
+ "Password dimenticata?": "Forgot your password?",
+ "Recupera password": "Recover password",
+ "Inserisci l’e-mail del tuo account. Riceverai un collegamento per scegliere una nuova password.": "Enter your account email. You will receive a link to choose a new password.",
+ "Invia link di recupero": "Send recovery link",
+ "Torna all’accesso": "Back to sign in",
+ "Scegli una nuova password": "Choose a new password",
+ "Attiva il tuo account": "Activate your account",
+ "Nuova password": "New password",
+ "Conferma password": "Confirm password",
+ "Almeno 16 caratteri.": "At least 16 characters.",
+ "Salva nuova password": "Save new password",
+ "Chiudi ×": "Close ×",
+ "Le password non coincidono o sono troppo corte.": "Passwords do not match or are too short.",
+ "Se l’account esiste, riceverai un’e-mail di recupero.": "If the account exists, you will receive a recovery email.",
+ "Invio non riuscito. Riprova tra poco.": "Could not send. Please try again later.",
+ "Accesso non riuscito. Controlla le credenziali.": "Sign-in failed. Check your credentials.",
+ "Link non valido o scaduto. Richiedi un nuovo link.": "Invalid or expired link. Request a new link.",
+ "Password aggiornata.": "Password updated.",
+ "Operazione non riuscita. Riprova.": "Operation failed. Please try again.",
+ "Invio in corso…": "Sending…",
+ "Aggiornamento in corso…": "Updating…",
+ "Accesso personale non disponibile in questo ambiente.": "Personal sign-in is unavailable in this environment.",
+ "Usa il tuo account personale.": "Use your personal account.",
+ "Account non autorizzato per questo portfolio.": "Account not authorized for this portfolio.",
+ "Disconnessione non riuscita. Riprova.": "Sign-out failed. Try again.",
  "Esci": "Log out",
  "Accedi per modificare il portfolio.": "Sign in to edit your portfolio.",
  "Accedi": "Sign in",
@@ -353,8 +383,14 @@ function apply(){
  for(const node of doc.querySelectorAll('[data-jd-language]')){node.setAttribute('aria-pressed',String(node.dataset.jdLanguage===language));node.classList.toggle('active',node.dataset.jdLanguage===language)}
  for(const a of doc.querySelectorAll('[data-jd-lang-link]')){const u=new URL(a.getAttribute('href'),location.href);u.searchParams.set('lang',language);a.href=u.href}
 }
-function select(next){if(!['en','it'].includes(next)||next===language)return;if(scope==='studio'){if(api.beforeChange&&api.beforeChange()===false)return;language=next;remember(next);apply();api.onChange?.();return}
- const u=new URL(location.href);u.searchParams.set('lang',next);if(scope!=='preview')remember(next);location.href=u.href}
+function select(next){
+ if(!['en','it'].includes(next)||next===language)return;
+ if(api.beforeChange&&api.beforeChange()===false)return;
+ language=next;if(scope!=='preview')remember(next);
+ // Change the URL without navigating. Keep loaded media, scroll and archive in memory.
+ if(scope!=='studio'){const u=new URL(location.href);u.searchParams.set('lang',next);try{history.replaceState(history.state,'',u.href)}catch{}}
+ apply();api.onChange?.();
+}
 for(const button of doc.querySelectorAll('[data-jd-language]'))button.addEventListener('click',()=>select(button.dataset.jdLanguage));
 Object.assign(api,{t,select,apply});
 Object.defineProperty(api,'lang',{get:()=>language});root.JDI=api;apply();
